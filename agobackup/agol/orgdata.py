@@ -114,7 +114,7 @@ def owners(client: AgolClient, org_id: str | None) -> list[Choice]:
 
 
 def _owners_from_items(client: AgolClient, org_id: str | None) -> list[Choice]:
-    """Distinct owners seen in org content — works without admin rights."""
+    """Distinct owners seen in org content. Works without admin rights."""
     seen: set[str] = set()
     for result in client.search(_org_scope(client, org_id), max_items=ITEM_SAMPLE_LIMIT):
         owner = result.get("owner")
@@ -145,7 +145,7 @@ def tags(client: AgolClient, org_id: str | None) -> list[Choice]:
     """Tags actually in use.
 
     ArcGIS Online has no "list all tags" endpoint, so this samples recent
-    content. It is a convenience list, not an exhaustive one — the field
+    content. It is a convenience list, not an exhaustive one, because the field
     stays typeable.
     """
     counts: dict[str, int] = {}

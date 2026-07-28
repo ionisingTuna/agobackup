@@ -193,8 +193,9 @@ def _modes_for(pre: Preflight) -> list[ModeOption]:
             mode=RestoreMode.DEFINITION,
             label="Put the saved version of this map or app back",
             detail=(
-                "Replaces the item's configuration — its layers, symbology, popups "
-                "and layout — with the copy in this backup. The item keeps its ID. "
+                "Replaces the item's configuration, meaning its layers, symbology, "
+                "popups and layout, with the copy in this backup. The item keeps "
+                "its ID. "
                 "This is the thing people currently do by hand in ArcGIS Assistant."
             ),
             available=has_definition and pre.live_exists,
@@ -220,7 +221,7 @@ def _modes_for(pre: Preflight) -> list[ModeOption]:
             available=has_data,
             unavailable_reason="This backup has no feature data for that item.",
             warnings=[
-                "ArcGIS Online always gives a new item a new ID — it cannot be told "
+                "ArcGIS Online always gives a new item a new ID and cannot be told "
                 "to reuse the old one. Maps and apps that referenced the original "
                 "will still point at the original, not at this copy.",
             ],
@@ -312,14 +313,14 @@ def _finish(job_id: int, status: RunStatus, *, target: str | None = None, error:
         # Dry runs are deliberately not recorded: nothing changed, so there is
         # nothing anybody will need to account for later. Real restores are
         # recorded here as well as on the job, because the job row is attached
-        # to a snapshot and dies with it — and "who put this back, and when?"
+        # to a snapshot and dies with it, and "who put this back, and when?"
         # has to remain answerable after that backup ages out.
         if not job.dry_run:
             outcome = "completed" if status == RunStatus.SUCCESS else status.value
             events.record(
                 EventKind.RESTORE_FINISHED,
                 summary=(
-                    f"Restore of “{job.title or job.item_id}” {outcome} "
+                    f"Restore of '{job.title or job.item_id}' {outcome} "
                     f"({RESTORE_MODE_LABELS.get(job.mode, job.mode.value)})."
                 ),
                 actor=events.ACTOR_YOU,
@@ -379,7 +380,7 @@ def run_job(job_id: int) -> None:
 
         _append(
             job_id,
-            f"{'Dry run: ' if dry_run else ''}{mode.value} restore of “{title}” "
+            f"{'Dry run: ' if dry_run else ''}{mode.value} restore of '{title}' "
             f"from the backup taken {snapshot.started_at:%d %b %Y %H:%M}.",
         )
 
@@ -402,7 +403,7 @@ def run_job(job_id: int) -> None:
 
 
 def _fetch(backend, key: str, destination: Path, job_id: int) -> Path:
-    _append(job_id, f"Fetching {key} from storage…")
+    _append(job_id, f"Fetching {key} from storage...")
     backend.get_file(key, destination)
     _append(job_id, f"Fetched {destination.stat().st_size:,} bytes.")
     return destination
@@ -425,7 +426,7 @@ def _restore_overwrite(job_id, client, item: SnapshotItem, backend, scratch: Pat
         return
 
     archive = _fetch(backend, item.data_key, scratch / Path(item.data_key).name, job_id)
-    _append(job_id, "Uploading and replacing the layer's contents…")
+    _append(job_id, "Uploading and replacing the layer's contents...")
     result = overwrite_service(client, item.item_id, archive)
     for warning in result.warnings:
         _append(job_id, f"Note: {warning}")
@@ -451,7 +452,7 @@ def _restore_definition(
     saved = json.loads(data_path.read_text(encoding="utf-8"))
     live = client.get(f"/content/items/{item.item_id}/data")
     if saved == live:
-        _append(job_id, "The saved version and the live version are identical — nothing to do.")
+        _append(job_id, "The saved version and the live version are identical, nothing to do.")
         _finish(job_id, RunStatus.SUCCESS, target=item.item_id)
         return
 
@@ -474,7 +475,7 @@ def _restore_new_item(
 
     new_title = f"{title} (restored {datetime.now(UTC):%Y-%m-%d})"
     if dry_run:
-        _append(job_id, f"Would publish a new hosted feature layer called “{new_title}”.")
+        _append(job_id, f"Would publish a new hosted feature layer called '{new_title}'.")
         _append(
             job_id,
             "It would get a new item ID. Maps and apps that referenced the original "
@@ -485,7 +486,7 @@ def _restore_new_item(
         return
 
     archive = _fetch(backend, item.data_key, scratch / Path(item.data_key).name, job_id)
-    _append(job_id, f"Uploading and publishing “{new_title}”…")
+    _append(job_id, f"Uploading and publishing '{new_title}'...")
     result = upload_and_publish(client, archive, title=new_title)
     for warning in result.warnings:
         _append(job_id, f"Note: {warning}")
@@ -502,8 +503,8 @@ def _references_note(item: SnapshotItem) -> str:
     titles = ", ".join(hit.title for hit in hits[:5])
     more = f" and {len(hits) - 5} more" if len(hits) > 5 else ""
     return (
-        f"{len(hits)} item(s) referenced the original — {titles}{more}. "
-        "Use “Point other items at this copy” to update them."
+        f"{len(hits)} item(s) referenced the original: {titles}{more}. "
+        "Use 'Point other items at this copy' to update them."
     )
 
 
@@ -629,7 +630,7 @@ def _restore_rewire(job_id, client, snapshot_id: int, old_id: str, new_id: str, 
 
     hits = find_references(snapshot_id, old_id)
     if not hits:
-        _append(job_id, "Nothing in this backup referenced the original — nothing to do.")
+        _append(job_id, "Nothing in this backup referenced the original, nothing to do.")
         _finish(job_id, RunStatus.SUCCESS, target=new_id)
         return
 

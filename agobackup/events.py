@@ -1,4 +1,4 @@
-"""The activity log — a record that outlives what it describes.
+"""The activity log: a record that outlives what it describes.
 
 This exists because of a real question with no good answer: a backup ran at
 14:18, another ran at 14:30, and by the evening the 14:18 one was gone. It had
@@ -26,7 +26,7 @@ from .models import Event, EventKind, Snapshot
 log = logging.getLogger(__name__)
 
 #: Who did it. Kept as short phrases because they are shown to people, not
-#: parsed — the Activity page reads "Deleted by retention", not "actor=gfs".
+#: parsed. The Activity page reads "Deleted by retention", not "actor=gfs".
 ACTOR_YOU = "you"
 ACTOR_SCHEDULE = "the schedule"
 ACTOR_RETENTION = "retention"
@@ -56,7 +56,7 @@ def record(
     """Write one event.
 
     Pass ``session`` when the event describes something happening in an open
-    transaction — a deletion, typically — so the record and the change it
+    transaction, a deletion typically, so the record and the change it
     describes commit or roll back together. Recording must never be the thing
     that breaks a backup, so failures are logged and swallowed.
     """
@@ -93,7 +93,7 @@ def snapshot_context(snapshot: Snapshot) -> dict[str, object]:
     """The identifying fields to copy onto an event about this snapshot.
 
     Reads ``plan_name`` through the relationship while the row is still
-    loaded, which is the only moment it is reliably available — after the
+    loaded, which is the only moment it is reliably available. After the
     delete it is gone for good.
     """
     plan = snapshot.plan

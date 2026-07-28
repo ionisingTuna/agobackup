@@ -6,7 +6,7 @@ tool has to store a real username and password. That obliges us to encrypt
 them at rest with a key that lives outside the database.
 
 Password hashing uses :func:`hashlib.scrypt` from the standard library
-deliberately — no third-party password library to rot.
+deliberately, so there is no third-party password library to rot.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ _SCRYPT_P = 1
 _SCRYPT_DKLEN = 32
 
 #: OpenSSL defaults scrypt's memory ceiling to 32 MiB, and these parameters
-#: need exactly 128 * N * r = 32 MiB — which trips the limit. Pass an explicit
+#: need exactly 128 * N * r = 32 MiB, which trips the limit. Pass an explicit
 #: ceiling rather than weakening the parameters.
 _SCRYPT_MAXMEM = 128 * _SCRYPT_N * _SCRYPT_R * 2
 

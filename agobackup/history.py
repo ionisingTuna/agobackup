@@ -1,7 +1,7 @@
 """What changed, and when.
 
 Every backup already captures the full configuration of every web map,
-dashboard and app — they're small, so there's no reason not to. This module
+dashboard and app, which are small, so there's no reason not to. This module
 turns that pile of JSON into the thing people actually want from it: a
 history of an item, and a readable answer to "what's different between
 Tuesday's version and today's?"
@@ -24,7 +24,7 @@ from .db import session_scope
 from .models import Snapshot, SnapshotItem
 from .storage import build_backend
 
-#: Keys whose value is noise in a diff — they change on every save without
+#: Keys whose value is noise in a diff. They change on every save without
 #: meaning anything changed.
 IGNORED_KEYS = {"modified", "lastModified", "timestamp", "_ssl"}
 
@@ -192,7 +192,7 @@ def _identity(value: Any) -> Any:
 def _render(value: Any) -> str:
     text = value if isinstance(value, str) else json.dumps(value, sort_keys=True)
     if len(text) > MAX_VALUE_LENGTH:
-        return text[:MAX_VALUE_LENGTH] + "…"
+        return text[:MAX_VALUE_LENGTH] + "..."
     return text
 
 

@@ -4,8 +4,8 @@ Backup and restore for ArcGIS Online. Self-hosted, open source, one container.
 
 ArcGIS Online has no org-level backup. Esri's own guidance is that protecting
 your content is your job, and the only native safety net is an opt-in recycle
-bin that keeps deleted items for 14 days — after which they are gone
-permanently. The tools that fill this gap today start around $600–$1,200 a year
+bin that keeps deleted items for 14 days, after which they are gone
+permanently. The tools that fill this gap today start around $600 to $1,200 a year
 per organization, and one of them keeps your backups on the vendor's cloud.
 
 agobackup is the free option: point it at your organization, tell it what to
@@ -18,8 +18,8 @@ S3-compatible bucket.
 
 ## What it does
 
-- **Feature layer data** exported as File Geodatabase — attachments, domains
-  and relationship classes included — with a `/query` → GeoJSON fallback for
+- **Feature layer data** exported as File Geodatabase, with attachments,
+  domains and relationship classes included, plus a `/query` to GeoJSON fallback for
   view layers and items the connected account doesn't own.
 - **Item definitions** for everything else: web maps, dashboards, Experience
   Builder apps, Survey123 forms, plus resources, thumbnails, sharing state and
@@ -32,16 +32,16 @@ S3-compatible bucket.
   and with a preview naming exactly which backups pruning would delete and why.
 - **An activity log that outlives what it describes.** Every other record in a
   backup tool dies with the backup it belongs to, which is precisely the moment
-  you need it. Snapshot created, finished, deleted — and by what: you, the
+  you need it. Snapshot created, finished, deleted, and by what: you, the
   schedule, retention, cleanup. Nothing on that page is ever deleted, so
   "where did my backup go?" always has an answer.
 - **Every backup is a full backup.** Restore from any of them and you get
-  everything as it was at that moment — no chain of differentials to replay, and
+  everything as it was at that moment, with no chain of differentials to replay, and
   deleting an old backup can never damage a newer one. Layers that haven't been
   edited aren't downloaded again; on local storage they're hard-linked, so they
   cost no extra disk while remaining real files.
 - **Change detection that actually works.** ArcGIS Online does *not* update an
-  item's timestamp when its features are edited — measured on a real org, four of
+  item's timestamp when its features are edited. Measured on a real org, four of
   eight layers had data edited months after their item last "changed". agobackup
   reads each layer's true last-edit date instead, and re-exports whenever it can't
   be sure.
@@ -53,11 +53,11 @@ S3-compatible bucket.
 - **Restore**, from the browser. Download any file from a backup, or put it back:
   into the existing layer (keeping its item ID and service URL, so nothing that
   points at it breaks), over a web map or app whose configuration got wrecked, or
-  as a new item. Dry run is the default — you see exactly what would change before
+  as a new item. Dry run is the default, so you see exactly what would change before
   anything does, and every restore is recorded.
 - **Reference rewiring**, the thing the paid tools call "rewiring". Restoring as a
   new item means a new item ID, so agobackup finds every map and app that pointed at
-  the original and offers to repoint them — item references *and* the hard-coded
+  the original and offers to repoint them, both the item references and the hard-coded
   service URLs web maps keep alongside them.
 
 ## Quick start
@@ -67,7 +67,7 @@ git clone https://github.com/palavido-dev/agobackup.git
 cd agobackup
 cp .env.example .env
 
-# Generate a real secret key — this encrypts stored credentials.
+# Generate a real secret key. This encrypts stored credentials.
 sed -i "s/^AGOBACKUP_SECRET_KEY=.*/AGOBACKUP_SECRET_KEY=$(openssl rand -hex 32)/" .env
 
 docker compose up -d
@@ -83,10 +83,10 @@ docker compose up -d --build
 
 Open <http://localhost:8000> and sign in with the credentials from `.env`. Then:
 
-1. **Organizations** → connect your ArcGIS Online org and test the connection.
-2. **Storage** → confirm the local target, or add an S3 bucket.
-3. **Plans** → create a plan, pick what to back up, set a schedule, save.
-4. **Run now** → watch the log stream, then check the snapshot.
+1. **Organizations**: connect your ArcGIS Online org and test the connection.
+2. **Storage**: confirm the local target, or add an S3 bucket.
+3. **Plans**: create a plan, pick what to back up, set a schedule, save.
+4. **Run now**: watch the log stream, then check the snapshot.
 
 ### Without Docker
 
@@ -101,7 +101,7 @@ agobackup serve
 ArcGIS Online restricts the portal export operation to an item's **owner or a
 member of the default administrator role**. Custom roles carrying admin-looking
 privileges are refused, and API key credentials cannot hold admin privileges at
-all — which is why agobackup asks for a username and password rather than a
+all, which is why agobackup asks for a username and password rather than a
 token. Create a dedicated service account with the default administrator role.
 
 Accounts that sign in through SAML/enterprise identity or with enforced MFA
@@ -134,7 +134,7 @@ key makes previously stored credentials unreadable.
 
 ## Repository layout
 
-A snapshot on disk or in a bucket looks like this — plain files you can read
+A snapshot on disk or in a bucket looks like this. They are plain files you can read
 without agobackup running, in folders named after your organization and plan
 rather than internal ids. The date and time are in the plan's own timezone:
 
@@ -146,8 +146,8 @@ riverside/nightly-everything/2026-07-27_0200-41/
     data.json                        # web map / dashboard / app definition
     sharing.json                     # access level, groups, folder
     related.json                     # Survey2Service and friends
-    resources/…                      # app config, custom styles
-    thumbnail/…
+    resources/...                      # app config, custom styles
+    thumbnail/...
     data/data.gdb.zip                # feature layer export
 ```
 
@@ -160,14 +160,12 @@ learn. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how it's put together and why
-- [docs/ROADMAP.md](docs/ROADMAP.md) — what's next, and what's deliberately out of scope
-- [RESEARCH.md](RESEARCH.md) — survey of the existing AGO backup landscape,
-  Esri's own capabilities, and the technical constraints this design works within
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it's put together and why
+- [docs/ROADMAP.md](docs/ROADMAP.md): what's next, and what's deliberately out of scope
 
 ## Contributing
 
-Issues and pull requests welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 Tests: `pytest`. Lint: `ruff check .`. The suite needs no ArcGIS account:
 portal responses are mocked, and a full backup and restore run end to end
 against a fake portal.

@@ -91,7 +91,7 @@ def test_an_interrupted_run_is_resumed_not_restarted(portal: FakePortal, plan: i
     """The multi-day first backup case.
 
     Run 1 is killed part-way. Run 2 must reuse what run 1 already captured
-    instead of downloading it all again — otherwise a backup longer than the
+    instead of downloading it all again, or a backup longer than the
     gap between restarts can never complete.
     """
     first = run_plan(plan, trigger="test")
@@ -149,7 +149,7 @@ def test_the_run_log_explains_what_is_being_reused(portal: FakePortal, plan: int
 
 
 def test_failed_items_are_retried_not_treated_as_done(portal: FakePortal, plan: int):
-    """Resuming must not inherit failures — those are exactly what to retry."""
+    """Resuming must not inherit failures. Those are exactly what to retry."""
     first = run_plan(plan, trigger="test")
     with session_scope() as session:
         item = (

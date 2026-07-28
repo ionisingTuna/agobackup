@@ -50,7 +50,7 @@ def seed_pre_slug_database(url: str) -> None:
                 "VALUES (1, 'Local backups', 'LOCAL', '{}', '2026-07-27 00:00:00')"
             )
         )
-        for plan_id, name in ((1, "Nightly — everything"), (2, "Nightly — everything")):
+        for plan_id, name in ((1, "Nightly, everything"), (2, "Nightly, everything")):
             connection.execute(
                 text(
                     "INSERT INTO backup_plans (id, name, organization_id, storage_target_id, "
@@ -137,7 +137,7 @@ def test_adopting_a_database_with_no_version_table(db_url: str):
 def test_upgrade_seeds_the_activity_log_from_existing_snapshots(db_url: str):
     """Upgrading shouldn't present an empty history for backups you still have.
 
-    Only what can be read off a real row is written — no invented deletions
+    Only what can be read off a real row is written. No invented deletions
     for backups that disappeared before this table existed.
     """
     seed_pre_slug_database(db_url)
@@ -156,7 +156,7 @@ def test_upgrade_seeds_the_activity_log_from_existing_snapshots(db_url: str):
     assert "SNAPSHOT_STARTED" in kinds
     assert "SNAPSHOT_DELETED" not in kinds, "a deletion was invented, not observed"
     assert all(row[1] == 1 for row in rows)
-    assert all(row[2] == "Nightly — everything" for row in rows)
+    assert all(row[2] == "Nightly, everything" for row in rows)
     assert all(row[3] == "you" for row in rows)  # the seeded run was manual
 
 

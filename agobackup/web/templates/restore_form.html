@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Restore {{ pre.item.title }} — agobackup{% endblock %}
+{% block title %}Restore {{ pre.item.title }} - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Restore “{{ pre.item.title or pre.item.item_id }}”</h1>
+    <h1>Restore "{{ pre.item.title or pre.item.item_id }}"</h1>
     <p class="subtitle">
       From the backup taken {{ pre.snapshot.started_at.strftime('%d %B %Y at %H:%M') }}
       · <a href="/snapshots/{{ pre.snapshot.id }}">back to that backup</a>
@@ -90,7 +90,7 @@
   <div class="card">
     <div class="check">
       <input type="checkbox" id="dry_run" name="dry_run" checked>
-      <label for="dry_run">Just tell me what would happen — don't change anything yet
+      <label for="dry_run">Just tell me what would happen, don't change anything yet
         <span class="hint">Leave this ticked the first time. You'll get a full report of what
           the restore would do, and can then run it again for real.</span>
       </label>
@@ -106,8 +106,8 @@
   <h3>Worth knowing before you restore</h3>
   <p class="hint">
     ArcGIS Online will not let anything keep an item's ID. That's a limit of the
-    platform, not of this tool, and it's why “put the data back into this layer”
-    is the option to prefer whenever it's available — it's the only one that leaves
+    platform, not of this tool, and it's why "put the data back into this layer"
+    is the option to prefer whenever it's available. It's the only one that leaves
     every map, app and dashboard pointing at the layer still working. Publishing as
     a new item is safe and non-destructive, but nothing that referenced the original
     will follow it.

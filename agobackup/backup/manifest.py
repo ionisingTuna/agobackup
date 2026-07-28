@@ -1,8 +1,8 @@
 """Snapshot manifests.
 
 Every snapshot writes a ``manifest.json`` describing exactly what was
-captured: item ids, types, byte sizes, SHA-256 digests, and — for feature
-layers — the feature count reported by the service at capture time.
+captured: item ids, types, byte sizes, SHA-256 digests, and for feature
+layers the feature count reported by the service at capture time.
 
 That last field is the one nobody bothers with, and it is the difference
 between "we have a file" and "we have the data". A zip that opens but holds

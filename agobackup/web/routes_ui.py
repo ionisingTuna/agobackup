@@ -130,7 +130,7 @@ def dashboard(
         )
     if not session.execute(select(Organization).limit(1)).scalar_one_or_none():
         warnings.append(
-            "No ArcGIS Online organization is connected yet — nothing can be backed up "
+            "No ArcGIS Online organization is connected yet, so nothing can be backed up "
             "until one is."
         )
 
@@ -292,7 +292,7 @@ def delete_organization(
             events.record(
                 EventKind.ORGANIZATION_DELETED,
                 summary=(
-                    f"Organization “{organization.name}” was removed, taking this "
+                    f"Organization '{organization.name}' was removed, taking this "
                     f"plan and the records of its {len(plan.snapshots)} backup(s) "
                     "with it. The saved files were left in storage."
                 ),
@@ -360,7 +360,7 @@ def create_storage(
         )
     session.add(target)
     session.commit()
-    flash(request, f"Added storage target “{name}”.")
+    flash(request, f"Added storage target '{name}'.")
     return _redirect("/storage")
 
 
@@ -513,7 +513,7 @@ def new_plan(
     return render(request, "plan_form.html", _plan_form_context(request, session, user, None))
 
 
-# Declared before /plans/{plan_id} — otherwise "choices" is parsed as a plan id.
+# Declared before /plans/{plan_id}, otherwise "choices" is parsed as a plan id.
 @router.get("/plans/choices", response_class=HTMLResponse)
 def selection_choices(
     request: Request,
@@ -564,7 +564,7 @@ def selection_choices(
     except Exception as exc:  # noqa: BLE001 - the form must still render
         log.info("Could not load %s choices for org %s: %s", mode.value, organization_id, exc)
         context["error"] = (
-            f"Couldn’t read that list from ArcGIS Online ({exc}). "
+            f"Couldn't read that list from ArcGIS Online ({exc}). "
             "You can still type the value in by hand."
         )
 
@@ -675,7 +675,7 @@ def save_plan(
     sync_plan_slug(session, plan)
     session.commit()
     sync_plan(plan)
-    flash(request, f"Saved plan “{plan.name}”.")
+    flash(request, f"Saved plan '{plan.name}'.")
     return _redirect(f"/plans/{plan.id}")
 
 
@@ -725,7 +725,7 @@ def run_now(
     except PlanAlreadyRunning as exc:
         flash(
             request,
-            f"“{plan.name}” is already running. Watch its progress rather than "
+            f"'{plan.name}' is already running. Watch its progress rather than "
             "starting a second copy of the same work.",
             "warning",
         )
@@ -899,7 +899,7 @@ def snapshot_live(
     """Everything on the snapshot page that moves while a run is in flight.
 
     One poll refreshes the progress bar, the totals *and* the item list
-    together — polling only the progress card left the counters and the item
+    together. Polling only the progress card left the counters and the item
     table frozen at zero for the whole run, which looked broken.
     """
     snapshot = session.get(Snapshot, snapshot_id)
@@ -986,7 +986,7 @@ def cleanup_snapshots(
     plan_id: int | None = Form(None),
     user: User = Depends(current_user),
 ):
-    """Delete every failed or cancelled run in one go — the usual tidy-up
+    """Delete every failed or cancelled run in one go, the usual tidy-up
     after a few false starts. Successful backups are never touched."""
     deleted, problems = delete_unsuccessful_snapshots(plan_id)
     if not deleted and not problems:
@@ -1136,7 +1136,7 @@ def start_restore(
         return _redirect(f"/snapshots/{snapshot_id}/items/{item_id}/restore")
 
     # Never trust the form. The unavailable options are disabled in the
-    # browser, but a disabled control is a suggestion, not a constraint —
+    # browser, but a disabled control is a suggestion, not a constraint,
     # and this endpoint writes to somebody's live GIS.
     try:
         pre = restorer.preflight(snapshot_id, item_id)
@@ -1186,7 +1186,7 @@ def restore_detail(
         raise HTTPException(404)
 
     # After publishing a copy under a new ID, the obvious next question is
-    # "what still points at the old one?" — so answer it without being asked.
+    # "what still points at the old one?", so answer it without being asked.
     references = []
     if (
         job.mode == RestoreMode.NEW_ITEM

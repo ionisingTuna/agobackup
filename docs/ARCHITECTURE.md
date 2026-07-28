@@ -27,7 +27,7 @@ One process, one container, one language.
 No Redis, no Celery, no Postgres, no Node build step. A backup tool for a
 small GIS team runs a handful of jobs a day; a broker would be more moving
 parts to break than work to schedule. The `arcgis` Python package is
-deliberately absent too — it brings the better part of a gigabyte of
+deliberately absent too, because it brings the better part of a gigabyte of
 scientific stack to call REST endpoints that `httpx` calls in twenty lines.
 
 ## Module map
@@ -54,7 +54,7 @@ scientific stack to call REST endpoints that `httpx` calls in twenty lines.
 ## Threading model
 
 The web layer never blocks on a backup. `run_plan` executes in a worker
-thread — spawned directly for manual runs, by APScheduler for scheduled ones.
+thread, spawned directly for manual runs, by APScheduler for scheduled ones.
 Inside a run, item capture fans out across a small thread pool
 (`AGOBACKUP_EXPORT_CONCURRENCY`, default 2, deliberately low because the
 ArcGIS Online API quota is org-wide and shared with all other traffic).
@@ -73,12 +73,12 @@ riverside/nightly-everything/2026-07-27_0200-41/
   manifest.json
   items/<itemId>/
     item.json  data.json  sharing.json  related.json
-    resources/…  thumbnail/…
+    resources/...  thumbnail/...
     data/data.gdb.zip
 ```
 
-Folders are named after the organization and plan — slugified via
-`naming.py`, which also dodges Windows reserved names like `CON` — because
+Folders are named after the organization and plan, slugified via
+`naming.py`, which also dodges Windows reserved names like `CON`, because
 somebody will be browsing this in Explorer a year from now with no idea what
 `plan-3` was. Timestamps are rendered in the plan's own timezone; a folder
 stamped 00:12 for a backup watched running at 17:12 is a support ticket
@@ -92,15 +92,15 @@ still prunes them, and verification still finds them.
 ## Every snapshot is a full backup
 
 There is no chain. Restoring from any snapshot gives you the complete state
-as of that moment — no "find the last full backup, then apply the
+as of that moment, with no "find the last full backup, then apply the
 differentials since" as a database restore would require, and no way for one
 snapshot's deletion to damage another.
 
 Unchanged layers are not re-*downloaded*, but they are still *present* in
 every snapshot that contains them: the payload is hard-linked (local disk) or
 server-side copied (S3) into the new snapshot, and that snapshot's manifest
-points at its own copy. This is the synthetic-full model — the same thing
-Time Machine and restic do — and it means the deduplication is purely a
+points at its own copy. This is the synthetic-full model, the same thing
+Time Machine and restic do, and it means the deduplication is purely a
 storage optimisation, invisible to restore.
 
 Two honest caveats:
@@ -115,7 +115,7 @@ Two honest caveats:
   which is the expensive part, but content-addressed blob storage with
   reference counting is the fix and it's on the roadmap.
 
-Deliberately *not* content-addressed chunking à la restic today: exported
+Deliberately *not* content-addressed chunking like restic does today: exported
 geodatabases are opaque zips that dedup poorly at the block level, so
 chunking would buy little. Whole-object content addressing would buy plenty
 on S3, which is the distinction worth acting on.
@@ -133,8 +133,8 @@ missing real data, and nobody will find out until they need it.
 So `agol/export.py::data_fingerprint` combines the item's `modified` (which
 catches schema and configuration changes) with the newest
 `editingInfo.lastEditDate` across every layer and table in the service (which
-catches data edits). The service resource won't return those in one request —
-`returnUpdates` comes back empty on ArcGIS Online — so each layer is asked
+catches data edits). The service resource won't return those in one request;
+`returnUpdates` comes back empty on ArcGIS Online, so each layer is asked
 individually.
 
 When any part of that is unknowable, the fingerprint is `None` and the layer
@@ -147,7 +147,7 @@ ArcGIS Online is Esri's problem: elastic, shared, rate-limited at the org
 level. ArcGIS Enterprise is somebody's server sitting in somebody's rack,
 and it behaves nothing like it. Requesting the REST endpoint of a service
 there wakes an ArcSOC process for that service. Do that across a site with a
-thousand registered services and the site falls over — which is exactly what
+thousand registered services and the site falls over, which is exactly what
 happened to one organization evaluating a commercial backup product.
 
 So agobackup treats the two differently, and defaults to cowardice:
@@ -164,7 +164,7 @@ So agobackup treats the two differently, and defaults to cowardice:
   keyword; anything with a URL that isn't hosted gets its item definition
   captured and its data left alone. The data behind those services lives in
   an enterprise geodatabase the organization is presumably already backing
-  up by other means — reading it through the service layer is both slower and
+  up by other means. Reading it through the service layer is both slower and
   far more dangerous than whatever they already do.
 
 The opt-in exists, off by default, with the consequence spelled out next to
@@ -175,7 +175,7 @@ took the server down with it.
 
 A first backup of a whole organization is not a five-minute job. Several
 thousand items, each hosted feature layer exported from scratch, against an
-API quota shared with everything else hitting the org — that is measured in
+API quota shared with everything else hitting the org. That is measured in
 hours or days. Three consequences fall out of that, and all three are
 handled rather than hoped away:
 
@@ -183,7 +183,7 @@ handled rather than hoped away:
 lock and refuses to start if a run is already in flight, raising
 `PlanAlreadyRunning`. The scheduler treats that as expected; the web UI
 sends you to the running snapshot instead. The skip is written to the
-*running* snapshot's log — the one place somebody hunting for last night's
+*running* snapshot's log, the one place somebody hunting for last night's
 missing run will actually look.
 
 **Interruption.** Runs execute in-process, so a container restart kills
@@ -196,14 +196,14 @@ deliberately reads items from recent snapshots *of any status*, including
 failed and cancelled ones. A run killed at hour 40 has still captured
 thousands of items; the next attempt re-links the unchanged ones in seconds
 and continues from there. Reading only successful snapshots would mean a
-backup longer than the gap between restarts could never complete — and a
+backup longer than the gap between restarts could never complete, and a
 plan that can never finish is worse than no plan at all. Items that
 previously *failed* are excluded, because those are exactly the ones worth
 retrying.
 
 ## Why not incremental (yet)
 
-ArcGIS Online does expose real change tracking — `extractChanges` with cached
+ArcGIS Online does expose real change tracking: `extractChanges` with cached
 `layerServerGens`, or sync replicas. Both work, and both come with
 prerequisites: the `ChangeTracking` capability is mutually exclusive with
 `Sync`, enabling either grows feature storage (and therefore credits), and a
@@ -222,7 +222,7 @@ centrally in `agol/client.py`:
    `{"error": {...}}` under a 200 status. Every response goes through
    `_check_payload`, which raises a typed exception.
 2. **Undocumented org-wide API quota.** Community reports put it near
-   6,000–10,000 calls/minute across *all* traffic to the org. The client
+   6,000 to 10,000 calls/minute across *all* traffic to the org. The client
    paces its own requests and backs off on codes 10007 / 6984.
 
 A third belongs to `agol/export.py`: the temporary export item the portal

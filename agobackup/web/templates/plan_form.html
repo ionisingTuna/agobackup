@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ plan.name if plan else 'New plan' }} — agobackup{% endblock %}
+{% block title %}{{ plan.name if plan else 'New plan' }} - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -85,7 +85,7 @@
            hx-trigger="load"
            hx-include="#selection_mode, #organization_id"
            hx-vals='{"selection_value": {{ ((plan.selection_value if plan else "") or "") | tojson }} }'>
-        <p class="hint" style="margin-top:1.6rem">Loading choices…</p>
+        <p class="hint" style="margin-top:1.6rem">Loading choices...</p>
       </div>
     </div>
 
@@ -94,8 +94,8 @@
              {{ 'checked' if not plan or plan.include_data }}>
       <label for="include_data">Include the data inside feature layers
         <span class="hint">Leave this on. Turning it off keeps only the maps, apps and
-          dashboards themselves — useful if you just want a version history of those,
-          and much faster.</span>
+          dashboards themselves, which is useful if you just want a version history
+          of those, and much faster.</span>
       </label>
     </div>
 
@@ -116,8 +116,8 @@
     </div>
 
     <p class="hint">
-      <strong>The first run of a large organization can take a long time</strong> —
-      hours, or overnight and beyond for thousands of items, because every feature
+      <strong>The first run of a large organization can take a long time.</strong>
+      Hours, or overnight and beyond for thousands of items, because every feature
       layer has to be exported from scratch. After that, runs only fetch what has
       actually changed, so they finish far faster. If a run is interrupted, the next
       one picks up where it left off instead of starting over, and a scheduled run
@@ -129,8 +129,8 @@
       <div class="check">
         <input type="checkbox" id="allow_query_fallback" name="allow_query_fallback"
                {{ 'checked' if not plan or plan.allow_query_fallback }}>
-        <label for="allow_query_fallback">Use a slower method when the normal export won’t work
-          <span class="hint">Some layers can’t be exported the usual way — view layers,
+        <label for="allow_query_fallback">Use a slower method when the normal export won't work
+          <span class="hint">Some layers can't be exported the usual way: view layers,
             items owned by someone else, or very large layers that time out. This copies
             the features one page at a time instead. Attachments and domains are lost,
             but it beats capturing nothing.</span>
@@ -139,9 +139,9 @@
       <div class="check">
         <input type="checkbox" id="skip_unchanged" name="skip_unchanged"
                {{ 'checked' if not plan or plan.skip_unchanged }}>
-        <label for="skip_unchanged">Don’t re-download layers that haven’t been edited
+        <label for="skip_unchanged">Don't re-download layers that haven't been edited
           <span class="hint">
-            Every backup still contains every layer — this only avoids downloading a
+            Every backup still contains every layer. This only avoids downloading a
             copy of something identical to one already held. Whether a layer changed
             is decided from the actual last-edit date of its data, not from the item's
             timestamp, because ArcGIS Online does not update an item's timestamp when
@@ -156,7 +156,7 @@
         <label for="include_registered_services">Also read data from services on your own ArcGIS Server
           <span class="hint">
             <strong>Leave this off unless you're sure.</strong> Items pointing at services
-            you run yourself — rather than layers hosted by the portal — are always saved,
+            you run yourself, rather than layers hosted by the portal, are always saved,
             but their data is only read if you tick this. Reading it starts a process on
             your server for every single service; against a site with hundreds or thousands
             of them, that alone can take the server down. The data behind those services
@@ -210,7 +210,7 @@
                value="{{ '%02d:%02d' | format(schedule.hour, schedule.minute) }}"
                hx-post="/plans/preview-schedule" hx-target="#schedule-preview"
                hx-trigger="change" hx-include="#schedule-fields">
-        <span class="hint">Overnight is usually best — backups are gentler on your
+        <span class="hint">Overnight is usually best, because backups are gentler on your
           organization when nobody is working.</span>
       </div>
 
@@ -239,8 +239,8 @@
              value="{{ schedule.expression }}" placeholder="0 2 * * *"
              hx-post="/plans/preview-schedule" hx-target="#schedule-preview"
              hx-trigger="keyup changed delay:400ms" hx-include="#schedule-fields">
-      <span class="hint">Five-field cron syntax, for schedules the choices above can’t
-        express. Weekdays must be names (<code>mon</code>, <code>tue</code>, …).</span>
+      <span class="hint">Five-field cron syntax, for schedules the choices above can't
+        express. Weekdays must be names (<code>mon</code>, <code>tue</code>, ...).</span>
     </div>
 
     <div id="schedule-preview">
@@ -260,7 +260,7 @@
           {% for key, entry in retention_presets.items() %}
             <option value="{{ key }}" {{ 'selected' if retention_preset == key }}>{{ entry[0] }}</option>
           {% endfor %}
-          <option value="custom" {{ 'selected' if retention_preset == 'custom' }}>Custom…</option>
+          <option value="custom" {{ 'selected' if retention_preset == 'custom' }}>Custom...</option>
         </select>
       </div>
     </div>
@@ -309,7 +309,7 @@
         backup{{ '' if retention_prune | length == 1 else 's' }} will be deleted:</strong>
         <ul class="retention-lines">
           {% for snapshot in retention_prune %}
-            <li>{{ snapshot.started_at.strftime('%d %b %Y %H:%M') }} —
+            <li>{{ snapshot.started_at.strftime('%d %b %Y %H:%M') }}:
                 {{ retention_reasons.get(snapshot.id, 'no retention rule keeps it') }}</li>
           {% endfor %}
         </ul>
@@ -324,11 +324,11 @@
         <label for="healthcheck_url">Monitoring ping address</label>
         <input type="text" id="healthcheck_url" name="healthcheck_url"
                value="{{ plan.healthcheck_url or '' if plan else '' }}"
-               placeholder="https://hc-ping.com/…">
+               placeholder="https://hc-ping.com/...">
         <span class="hint">
           If you use a monitoring service such as healthchecks.io or Uptime Kuma, paste
-          the address it gives you here and it will alert you when a backup fails — or
-          when one silently stops happening at all. Leave blank if you don’t use one.
+          the address it gives you here and it will alert you when a backup fails, or
+          when one silently stops happening at all. Leave blank if you don't use one.
         </span>
       </div>
     </details>

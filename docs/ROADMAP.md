@@ -1,10 +1,10 @@
 # Roadmap
 
-## Now (v0.2 — what exists)
+## Now (v0.2, what exists)
 
 - Connect ArcGIS Online / Enterprise organizations, with encrypted credentials
 - Selection by all, folder, tag, owner, group or explicit item IDs
-- Feature layer export to File Geodatabase, with `/query` → GeoJSON fallback
+- Feature layer export to File Geodatabase, with `/query` to GeoJSON fallback
 - Item definitions, resources, thumbnails, sharing state, related items
 - Local and S3-compatible storage
 - Built-in scheduling with cron expressions and timezones
@@ -22,7 +22,7 @@
 
 - **Reference rewiring.** After restoring something as a new item, agobackup finds
   every map and app that pointed at the original and offers to repoint them at the
-  copy — both the item reference and the hard-coded service URL, which web maps
+  copy, both the item reference and the hard-coded service URL, which web maps
   store separately. Reads the live document rather than the backed-up one, so edits
   made since the backup survive. Dry run first, and it's idempotent.
 
@@ -34,7 +34,7 @@
   deduplication local disk already gets. Matters most for exactly the orgs that
   need S3: big ones.
 - **Restore a whole snapshot** in dependency order, not just one item at a time.
-- **Web map version history** — the JSON is already captured on every run;
+- **Web map version history**. The JSON is already captured on every run;
   browsing and diffing it is a small step from here and something none of the
   paid tools do well.
 
@@ -57,7 +57,7 @@
 
 - **Preserving item IDs on restore.** ArcGIS Online will not do it. Any tool
   claiming otherwise is creating a new item and rewriting references, which is
-  what we do — but we say so.
+  what we do, but we say so.
 - **Backing up non-hosted services.** A registered map or image service points
   at data we don't hold; we capture the item definition and nothing more.
 - **A hosted SaaS version.** Run it yourself; that's the point.

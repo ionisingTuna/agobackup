@@ -12,7 +12,7 @@ from agobackup.naming import MAX_SLUG_LENGTH, slugify, unique_slug
     "text,expected",
     [
         ("Riverside County", "riverside-county"),
-        ("Nightly — everything", "nightly-everything"),
+        ("Nightly, everything", "nightly-everything"),
         ("City of Example, CA", "city-of-example-ca"),
         ("  Weekly / Water   Utilities ", "weekly-water-utilities"),
         ("Cañada Water", "canada-water"),

@@ -50,7 +50,7 @@ class InventoryItem:
         The distinction matters enormously on ArcGIS Enterprise. A hosted
         layer is served by the hosting server and is ours to export. A
         *registered* service runs on somebody's ArcGIS Server, and touching
-        its REST endpoint wakes an ArcSOC process — do that across a
+        its REST endpoint wakes an ArcSOC process, and doing that across a
         thousand services and the site falls over.
         """
         return "Hosted Service" in self.type_keywords

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Plans — agobackup{% endblock %}
+{% block title %}Plans - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <h1>Backup plans</h1>
-    <p class="subtitle">What gets copied, on what schedule, and how long it’s kept.</p>
+    <p class="subtitle">What gets copied, on what schedule, and how long it's kept.</p>
   </div>
   <a class="btn primary" href="/plans/new">New plan</a>
 </div>
@@ -35,7 +35,7 @@
         <td>{{ plan.schedule_cron | schedule_text }}
           <div class="hint">{{ plan.timezone_name }}</div>
         </td>
-        <td>{% if next_runs.get(plan.id) %}{{ next_runs[plan.id].strftime('%d %b %H:%M') }}{% else %}—{% endif %}</td>
+        <td>{% if next_runs.get(plan.id) %}{{ next_runs[plan.id].strftime('%d %b %H:%M') }}{% else %}-{% endif %}</td>
         <td class="hint">{{ plan | retention_text }}</td>
         <td class="num">
           <form class="inline" method="post" action="/plans/{{ plan.id }}/run">

@@ -28,7 +28,7 @@ snapshot end to end against a fake portal.
 **Being honest about ArcGIS Online's limits.** Item IDs cannot be preserved.
 Export requires owner-or-admin. View layers cannot be exported. Accounts using
 SAML or enforced MFA cannot run unattended. The UI says all of this out loud
-rather than failing mysteriously later. Please keep that up — a warning in the
+rather than failing mysteriously later. Please keep that up. A warning in the
 interface is worth more than a paragraph in the docs.
 
 **Never losing data quietly.** Retention has safety rails (an all-zero policy
@@ -46,7 +46,7 @@ package.
 - Python 3.11+, formatted and linted by ruff (line length 100)
 - SQLAlchemy 2.0 style (`Mapped[...]` / `mapped_column`)
 - Schema changes need an Alembic migration:
-  `alembic revision --autogenerate -m "what changed"` — this is a backup tool,
+  `alembic revision --autogenerate -m "what changed"`. This is a backup tool,
   so an upgrade must never drop somebody's history
 - Comments explain *why*, particularly where ArcGIS behaviour is surprising.
   The odd-looking code is usually odd for a reason worth recording.
@@ -55,7 +55,7 @@ package.
 
 Small and focused beats large and sweeping. Include tests for behaviour
 changes. If a PR changes what the UI tells people about ArcGIS Online's
-constraints, say so in the description — accuracy there is a feature.
+constraints, say so in the description. Accuracy there is a feature.
 
 ## Licence
 

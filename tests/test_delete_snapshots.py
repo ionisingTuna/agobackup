@@ -32,7 +32,7 @@ def keep_everything(plan: int) -> int:
     """Disable retention for this plan.
 
     Two runs on the same day are one "daily" bucket, so the default policy
-    correctly prunes the older one — which would otherwise delete the very
+    correctly prunes the older one, which would otherwise delete the very
     snapshot these tests are about.
     """
     from agobackup.models import BackupPlan
@@ -181,8 +181,8 @@ def test_cleanup_with_nothing_to_do_is_harmless(portal, plan: int):
 def test_old_failures_are_cleared_out_automatically(portal, keep_everything: int):
     """A plan that fails nightly shouldn't fill the disk with wreckage.
 
-    Retention proper ignores failed runs on purpose — a string of failures
-    must not satisfy "keep 7 daily" and let good backups age out — so
+    Retention proper ignores failed runs on purpose. A string of failures
+    must not satisfy "keep 7 daily" and let good backups age out, so
     failures get their own rule.
     """
     from agobackup.backup.runner import KEEP_RECENT_FAILURES, prune_old_failures

@@ -59,7 +59,7 @@
           <span class="badge {{ item.status.value }}">{{ item.status.value }}</span>
           <div class="hint">{{ item.method | method_label }}</div>
         </td>
-        <td class="num">{{ item.feature_count if item.feature_count is not none else '—' }}</td>
+        <td class="num">{{ item.feature_count if item.feature_count is not none else '-' }}</td>
         <td class="num">{{ item.data_bytes | human_bytes }}</td>
         <td class="num">
           <div class="actions" style="justify-content:flex-end">

@@ -27,7 +27,7 @@ def test_credential_roundtrip():
 
 
 def test_changing_the_secret_key_makes_credentials_unreadable():
-    """Documented behaviour — surfaced in the UI, so pin it here."""
+    """Documented behaviour, surfaced in the UI, so pin it here."""
     ciphertext = encrypt("s3cret", "original-key")
     with pytest.raises(DecryptionError):
         decrypt(ciphertext, "rotated-key")

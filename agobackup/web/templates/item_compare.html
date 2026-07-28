@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Changes to {{ title }} — agobackup{% endblock %}
+{% block title %}Changes to {{ title }} - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>What changed in “{{ title }}”</h1>
+    <h1>What changed in "{{ title }}"</h1>
     <p class="subtitle">
       Between {{ older.captured_at.strftime('%d %b %Y %H:%M') }}
       and {{ newer.captured_at.strftime('%d %b %Y %H:%M') }}
@@ -73,7 +73,7 @@
     Layers, widgets and other list entries are matched up by their own identity
     rather than by position, so reordering a map's layers shows as two moves and
     not as a rewrite of every layer. Timestamps that change on every save are
-    ignored. Values longer than a line are trimmed — download the configuration
+    ignored. Values longer than a line are trimmed, so download the configuration
     from either backup if you need the full text.
   </p>
 </div>

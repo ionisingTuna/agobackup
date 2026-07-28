@@ -6,7 +6,7 @@ capture time.
 
 Full verification of an S3 repository means downloading everything, which
 costs egress, so :func:`verify_snapshot` supports checking a rotating
-*subset* — the same trick restic's ``--read-data-subset`` uses. Run it with
+*subset*, the same trick restic's ``--read-data-subset`` uses. Run it with
 ``fraction=1/12`` monthly and the whole repository is covered over a year.
 """
 
@@ -61,7 +61,7 @@ def verify_snapshot(snapshot_id: int, *, fraction: float = 1.0) -> VerifyReport:
 
     ``fraction`` between 0 and 1 selects a deterministic subset, chosen by
     hashing the object key so repeated runs at the same fraction check the
-    same objects — and different snapshots check different ones.
+    same objects, and different snapshots check different ones.
     """
     report = VerifyReport(snapshot_id=snapshot_id)
 

@@ -2,7 +2,7 @@
 
 Semantics follow restic/borg, which is what anyone who has run backups
 before will expect: buckets are *calendar* periods, not sliding windows, and
-within each bucket the newest snapshot survives. Rules combine with OR — a
+within each bucket the newest snapshot survives. Rules combine with OR, so a
 snapshot kept by any rule is kept.
 
 Two safety rails that restic does not have, added deliberately because this
@@ -24,7 +24,7 @@ class RetentionPolicy:
     #: Defaults to 3 rather than 0 on purpose. With ``keep_last`` at zero,
     #: recency counts for nothing: two backups on the same calendar day both
     #: land in one daily bucket and the older one is deleted the moment the
-    #: newer finishes. That is correct GFS behaviour and a nasty surprise —
+    #: newer finishes. That is correct GFS behaviour and a nasty surprise:
     #: somebody runs a backup by hand before making a change, the nightly
     #: schedule fires, and the backup they took deliberately is gone.
     keep_last: int = 3
@@ -131,7 +131,7 @@ def explain(policy: RetentionPolicy) -> Explanation:
             lines=["Every backup is kept. Nothing is ever deleted automatically."],
             warning=(
                 "Nothing is ever removed, so the space these backups use will keep "
-                "growing. Fine to start with — worth revisiting once you know how "
+                "growing. Fine to start with, but worth revisiting once you know how "
                 "big a backup of your organization is."
             ),
         )
@@ -171,9 +171,9 @@ def explain(policy: RetentionPolicy) -> Explanation:
         noun = _PERIOD_NOUN[finest]
         warning = (
             f"Only one backup per {noun} is kept, so running a second backup in the "
-            f"same {noun} replaces the first — a backup you take by hand before "
+            f"same {noun} replaces the first. A backup you take by hand before "
             f"making a change would be deleted by that {noun}'s scheduled run. "
-            "Set “Most recent” to 2 or more to stop that happening."
+            "Set 'Most recent' to 2 or more to stop that happening."
         )
     return Explanation(lines=lines, warning=warning)
 
@@ -242,7 +242,7 @@ def plan_retention(
 
     for index, snapshot in enumerate(ordered):
         matched: list[str] = []
-        #: Rules that rejected this snapshot, and why — kept so a deletion
+        #: Rules that rejected this snapshot, and why, kept so a deletion
         #: can explain itself rather than reporting a bare count.
         displaced_by: list[tuple[str, SnapshotRef]] = []
         exhausted: list[str] = []

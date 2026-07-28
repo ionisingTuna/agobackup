@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Snapshot {{ snapshot.id }} — agobackup{% endblock %}
+{% block title %}Snapshot {{ snapshot.id }} - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -46,7 +46,7 @@
   <p class="hint">
     Restoring from it gives you everything exactly as it was at
     {{ snapshot.started_at.strftime('%H:%M on %d %B %Y') }}. There is no chain to
-    follow and no “last full backup” to find first — unlike a database backup, you
+    follow and no "last full backup" to find first. Unlike a database backup, you
     never have to apply a series of differentials to get back to a usable state.
   </p>
   <p class="hint">
@@ -60,13 +60,13 @@
 <div class="card">
   <h3>Restoring from this backup</h3>
   <p class="hint">
-    <strong>Download</strong> hands you the file and gets out of the way — the data is
+    <strong>Download</strong> hands you the file and gets out of the way. The data is
     an ordinary File Geodatabase zip, readable by ArcGIS Pro, <code>ogr2ogr</code>, or
     anything else. <strong>Restore</strong> puts it back into ArcGIS Online for you, and
     always offers to show you what it would do before it does it.
   </p>
   <p class="hint">
-    Prefer “put the data back into this layer” whenever it's offered: it keeps the
+    Prefer "put the data back into this layer" whenever it's offered: it keeps the
     item's ID and service URL, so every map and app using that layer keeps working.
     ArcGIS Online cannot be told to reuse an item ID, so anything that publishes a
     new item leaves those references pointing at the original.

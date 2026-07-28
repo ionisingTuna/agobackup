@@ -1,10 +1,10 @@
-"""Capturing the item *definition* — the part nobody else backs up well.
+"""Capturing the item *definition*, the part nobody else backs up well.
 
 Web maps, dashboards, Experience Builder apps and forms are all just JSON
 documents in the portal. They are tiny, so we snapshot them in full on every
 run and keep the entire history. Being able to diff a web map against last
 Tuesday's copy is, on its own, worth more to most teams than the feature
-data — and it is exactly what the community has been asking Esri for.
+data, and it is exactly what the community has been asking Esri for.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ class ItemCapture:
     files: dict[str, Path] = field(default_factory=dict)
     bytes_written: int = 0
     warnings: list[str] = field(default_factory=list)
-    #: Digest of ``data.json`` — the item's configuration. Deliberately not
+    #: Digest of ``data.json``, the item's configuration. Deliberately not
     #: of ``item.json``, whose `modified` timestamp changes whenever anything
     #: about the item changes, including its data.
     definition_sha256: str | None = None

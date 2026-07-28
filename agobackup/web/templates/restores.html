@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Restores — agobackup{% endblock %}
+{% block title %}Restores - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -28,7 +28,7 @@
           {% if job.dry_run %}<span class="badge muted">dry run</span>{% endif %}
         </td>
         <td><span class="badge {{ job.status.value }}">{{ job.status.value }}</span></td>
-        <td>{% if job.target_item_id %}<code>{{ job.target_item_id }}</code>{% else %}—{% endif %}</td>
+        <td>{% if job.target_item_id %}<code>{{ job.target_item_id }}</code>{% else %}-{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

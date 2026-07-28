@@ -108,7 +108,7 @@ def test_long_values_are_truncated_not_dumped():
     after = {"note": "y" * 5000}
     diff = diff_of(before, after)
     assert len(diff.changes[0].after) < 400
-    assert diff.changes[0].after.endswith("…")
+    assert diff.changes[0].after.endswith("...")
 
 
 def test_a_whole_document_replacement_is_still_readable():

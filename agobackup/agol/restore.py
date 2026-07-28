@@ -5,7 +5,7 @@ Three honest facts shape this module, and the UI should repeat all of them:
 1. **Item IDs cannot be preserved.** ArcGIS Online always mints a new id on
    upload. Only ArcGIS Enterprise honours ``preserve_item_id``. Any restore
    that creates a new item therefore breaks every web map, dashboard and app
-   that referenced the old one — unless the references are rewritten.
+   that referenced the old one, unless the references are rewritten.
 2. **In-place overwrite is the only true restore.** ``overwrite`` keeps the
    item id *and* the service URL, so dependents keep working. It requires a
    schema-compatible source and fails when views depend on the layer.
@@ -172,7 +172,7 @@ def update_item_data(client: AgolClient, item_id: str, document: Any) -> None:
 
     The update endpoint lives under the *owner's* user path, not the caller's.
     An administrator updating somebody else's web map has to post to
-    ``/content/users/<their name>/items/<id>/update`` — posting to their own
+    ``/content/users/<their name>/items/<id>/update``. Posting to their own
     path returns a baffling "item does not exist".
     """
     item = client.get(f"/content/items/{item_id}")

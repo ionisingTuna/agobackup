@@ -32,7 +32,7 @@ def human_bytes(count: int | None) -> str:
 
 def human_duration(seconds: float | None) -> str:
     if seconds is None:
-        return "—"
+        return "-"
     if seconds < 60:
         return f"{seconds:.0f}s"
     minutes, remainder = divmod(int(seconds), 60)
@@ -93,13 +93,13 @@ METHOD_LABELS = {
     "export": "exported",
     "query": "copied page by page",
     "metadata-only": "definition only",
-    "external-not-read": "on another server — data not read",
+    "external-not-read": "on another server, data not read",
 }
 
 
 def method_label(method: str | None) -> str:
     if not method:
-        return "—"
+        return "-"
     return METHOD_LABELS.get(method, method)
 
 

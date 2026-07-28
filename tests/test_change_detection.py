@@ -2,11 +2,11 @@
 
 This is the highest-stakes logic in the whole tool. Getting it wrong in the
 "nothing changed" direction means quietly shipping a backup that doesn't
-contain the data somebody edited — a failure they will only discover when
+contain the data somebody edited, a failure they will only discover when
 they need the backup, which is the worst possible moment.
 
 The trap: **an ArcGIS item's `modified` timestamp does not move when
-features are edited.** Verified against a real organization — four of eight
+features are edited.** Verified against a real organization: four of eight
 hosted layers had data edited months after their item timestamp last moved.
 """
 

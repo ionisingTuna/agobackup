@@ -1,7 +1,7 @@
 """Getting feature layer *data* out of ArcGIS Online.
 
 Primary path is the portal ``export`` operation, which produces a File
-Geodatabase carrying attachments, domains and relationship classes — the
+Geodatabase carrying attachments, domains and relationship classes, which is the
 highest-fidelity copy available. It has two sharp edges we handle here:
 
 * It is restricted to the item's **owner or a default-administrator-role**
@@ -185,7 +185,7 @@ def query_layer_to_geojson(
 ) -> ExportResult:
     """Page a feature layer through ``/query`` and write GeoJSON.
 
-    Used when the export operation is unavailable — view layers, items owned
+    Used when the export operation is unavailable: view layers, items owned
     by somebody else, or an export that failed. Loses attachments and
     domains, so it is a fallback and not the default.
 
@@ -271,8 +271,9 @@ def data_fingerprint(client: AgolClient, item: dict[str, Any]) -> str | None:
     is the single worst thing a backup tool can do.
 
     The authoritative signal is ``editingInfo.lastEditDate`` on each layer.
-    The service resource won't hand them over in one go — ``returnUpdates``
-    comes back empty on ArcGIS Online — so each layer has to be asked.
+    The service resource won't hand them over in one go, because
+    ``returnUpdates`` comes back empty on ArcGIS Online, so each layer has to
+    be asked individually.
 
     Returns ``None`` whenever the answer is not knowable with certainty, and
     callers must treat that as "assume it changed". Re-exporting something

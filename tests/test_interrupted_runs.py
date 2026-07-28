@@ -2,7 +2,7 @@
 
 Backups execute in-process, so a snapshot still marked "running" after a
 restart died with the previous process. Leaving it as running is worse than
-no status at all — somebody sits watching a progress display that will never
+no status at all. Somebody sits watching a progress display that will never
 move.
 """
 

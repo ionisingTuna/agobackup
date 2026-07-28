@@ -1,8 +1,8 @@
 """readable snapshot folders
 
 Gives organizations and plans a folder name derived from what they're
-called, so backups land in ``riverside/nightly-everything/…`` instead of
-``plan-1/…``. Existing snapshots keep the location recorded on their own
+called, so backups land in ``riverside/nightly-everything/...`` instead of
+``plan-1/...``. Existing snapshots keep the location recorded on their own
 row, so nothing already written moves or is lost.
 
 Revision ID: 83f54aa64fcd

@@ -116,7 +116,7 @@ def test_zero_means_use_the_default():
 
 
 class EnterprisePortal:
-    """Records any request to the registered service — that's the outage."""
+    """Records any request to the registered service, which is the outage."""
 
     def __init__(self) -> None:
         self.registered_service_hits: list[str] = []
@@ -256,7 +256,7 @@ def test_registered_services_are_never_contacted_by_default(enterprise_plan):
             .filter(SnapshotItem.snapshot_id == snapshot_id)
             .one()
         )
-        # The item definition is still captured — only its data is skipped.
+        # The item definition is still captured. Only its data is skipped.
         assert item.method == "external-not-read"
         assert item.data_key is None
 
@@ -330,7 +330,7 @@ def test_the_run_log_says_why_data_was_skipped(enterprise_plan):
 
 
 def test_opting_in_does_contact_the_service(enterprise_plan):
-    """The escape hatch works — it just isn't the default."""
+    """The escape hatch works, it just isn't the default."""
     from agobackup.backup.runner import run_plan
 
     plan_id, portal = enterprise_plan

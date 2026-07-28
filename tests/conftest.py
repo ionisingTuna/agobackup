@@ -58,7 +58,7 @@ class FakePortal:
         self.deleted_export_items: list[str] = []
         self.export_calls = 0
         #: When the layer's features were last edited. Tests move this to
-        #: simulate somebody editing data — which, crucially, does NOT move
+        #: simulate somebody editing data, which, crucially, does NOT move
         #: the item's own `modified` timestamp.
         self.last_edit_date: int | None = 1753600000000
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — agobackup{% endblock %}
+{% block title %}Dashboard - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -61,7 +61,7 @@
         <td>
           {% if next_runs.get(plan.id) %}
             {{ next_runs[plan.id].strftime('%d %b %H:%M') }}
-          {% else %}—{% endif %}
+          {% else %}-{% endif %}
         </td>
         <td>
           {% if last %}
@@ -110,7 +110,7 @@
         <td class="num">{{ snapshot.bytes_written | human_bytes }}</td>
         <td class="num">{{ snapshot.duration_seconds | human_duration }}</td>
         <td>
-          {% if snapshot.verify_ok is none %}<span class="hint">—</span>
+          {% if snapshot.verify_ok is none %}<span class="hint">-</span>
           {% elif snapshot.verify_ok %}<span class="badge ok">passed</span>
           {% else %}<span class="badge failed">failed</span>{% endif %}
         </td>

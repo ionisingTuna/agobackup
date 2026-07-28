@@ -2,7 +2,7 @@
 
 The schedule lives in our own database and is pushed into APScheduler at
 startup and whenever a plan changes. Nothing depends on the host's crontab,
-so the whole configuration is visible and editable in the web UI — and moves
+so the whole configuration is visible and editable in the web UI, and moves
 with the container.
 """
 

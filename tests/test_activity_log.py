@@ -2,8 +2,8 @@
 
 This exists because of a real question with a bad answer. A backup was run by
 hand at 14:18 and the schedule ran at 14:30; by evening the 14:18 one was
-gone. Retention had removed it correctly — both landed in the same daily
-bucket — but the only proof was one line inside the *other* run's log, and
+gone. Retention had removed it correctly, since both landed in the same
+daily bucket, but the only proof was one line inside the *other* run's log, and
 that line would vanish the moment that run aged out too. "Where did my backup
 go?" must never again be answered by reading a database by hand.
 """

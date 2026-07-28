@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}History of {{ title }} — agobackup{% endblock %}
+{% block title %}History of {{ title }} - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -47,7 +47,7 @@
             <span class="hint">unchanged</span>
           {% endif %}
         </td>
-        <td class="num">{{ entry.feature_count if entry.feature_count is not none else '—' }}</td>
+        <td class="num">{{ entry.feature_count if entry.feature_count is not none else '-' }}</td>
         <td class="num">{{ entry.data_bytes | human_bytes }}</td>
         <td class="num">
           {% if entries | length > 1 %}
@@ -98,7 +98,7 @@
     ArcGIS Online keeps no version history of a web map, dashboard or app. If
     somebody removes a layer or breaks a popup, there is nothing built in that
     tells you what it looked like before. Every backup here captures the whole
-    configuration — they're small — so this history comes for free, and any
+    configuration, and they're small, so this history comes for free, and any
     version can be put back from the Restore button.
   </p>
 </div>

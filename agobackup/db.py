@@ -54,10 +54,10 @@ def init_db() -> None:
 
     Three cases, and an upgrade must never lose somebody's backup history:
 
-    * **Brand new** — create the tables, stamp them at the latest revision.
-    * **Managed by Alembic already** — run any outstanding migrations.
+    * **Brand new**: create the tables, stamp them at the latest revision.
+    * **Managed by Alembic already**: run any outstanding migrations.
     * **Created by an older build** that used ``create_all`` and has no
-      version table — stamp it at the baseline, then migrate forward.
+      version table. Stamp it at the baseline, then migrate forward.
     """
     from alembic import command
     from alembic.config import Config

@@ -71,7 +71,7 @@ class PlanAlreadyRunning(RuntimeError):
     """Raised when a plan is asked to start while a run of it is in flight.
 
     A first full-organization backup can run for days. Left unguarded, the
-    next night's schedule — or somebody pressing Run now — would start a
+    next night's schedule, or somebody pressing Run now, would start a
     second copy of the same work, doubling the load on an API quota that is
     already shared org-wide.
     """
@@ -132,8 +132,8 @@ def snapshot_key(
     """Where a snapshot lives in the repository.
 
     Named so it makes sense to somebody browsing the folder in Explorer a
-    year from now — ``riverside/nightly-everything/2026-07-27_1712-14`` rather
-    than ``plan-1/…``. The date and time are shown in the plan's own
+    year from now: ``riverside/nightly-everything/2026-07-27_1712-14`` rather
+    than ``plan-1/...``. The date and time are shown in the plan's own
     timezone, because a folder stamped 00:12 for a backup someone watched
     run at 17:12 is just a bug report waiting to happen.
 
@@ -192,7 +192,7 @@ def claim(plan_id: int, trigger: str) -> tuple[int, datetime]:
     """Reserve the run and create its row. Raises if one is already going.
 
     Separated from the work so a caller can learn the snapshot id
-    immediately — the web UI sends you straight to the running backup rather
+    immediately, so the web UI sends you straight to the running backup rather
     than to a list you then have to hunt through.
     """
     started = datetime.now(UTC)
@@ -204,7 +204,7 @@ def claim(plan_id: int, trigger: str) -> tuple[int, datetime]:
                 "WARNING",
                 f"A {trigger} run was requested at "
                 f"{started:%d %b %H:%M} UTC, but this backup is still going, so it "
-                "was skipped. Nothing was missed — this run is still capturing "
+                "was skipped. Nothing was missed, because this run is still capturing "
                 "everything, and the next one will pick up any changes since.",
             )
             raise PlanAlreadyRunning(plan_id, existing)
@@ -254,8 +254,8 @@ def _run_claimed(plan_id: int, snapshot_id: int, started: datetime, trigger: str
         # before this existed still lands in a readable folder.
         org_slug = sync_organization_slug(session, organization)
         plan_slug = sync_plan_slug(session, plan)
-        # The id goes into the key so two runs starting in the same minute —
-        # a manual run racing the schedule, say — cannot share a prefix and
+        # The id goes into the key so two runs starting in the same minute,
+        # a manual run racing the schedule for instance, cannot share a prefix and
         # overwrite each other's objects.
         snapshot.key_prefix = snapshot_key(
             org_slug, plan_slug, started, snapshot_id, plan.timezone_name
@@ -430,9 +430,9 @@ def _execute(
                 "INFO",
                 f"{len(skipped_services)} service(s) run on a server agobackup "
                 "doesn't host. Their item definitions are being saved, but their "
-                "data is not being read — reading it would wake a process on that "
-                "server for every service. Turn on “Also read data from services "
-                "on your own ArcGIS Server” in the plan if you need it.",
+                "data is not being read, because reading it would wake a process on that "
+                "server for every service. Turn on 'Also read data from services "
+                "on your own ArcGIS Server' in the plan if you need it.",
             )
             for line in describe_external_services(skipped_services):
                 _log(snapshot_id, "INFO", line)
@@ -444,7 +444,7 @@ def _execute(
 
         # Results are handled as they arrive rather than in submission order,
         # so one slow layer can't hold back every completed item's progress
-        # from reaching the database — which is what makes a long run look
+        # from reaching the database, which is what makes a long run look
         # like a hung one.
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [
@@ -576,7 +576,7 @@ def _capture_one(
             (
                 "INFO",
                 f"{item.title}: runs on {_host_of(item.url)}, which agobackup doesn't "
-                "host — definition saved, data not read.",
+                "host, so the definition is saved but the data is not read.",
             )
         )
         return ItemOutcome(
@@ -718,7 +718,7 @@ def _export_data(
 # ----------------------------------------------------------------------
 
 
-#: Failed runs are kept for diagnosis, but not forever — otherwise a plan
+#: Failed runs are kept for diagnosis, but not forever, or a plan
 #: that fails nightly quietly fills the disk with wreckage nobody reads.
 KEEP_RECENT_FAILURES = 3
 
@@ -726,7 +726,7 @@ KEEP_RECENT_FAILURES = 3
 def prune_old_failures(plan_id: int, backend: StorageBackend) -> int:
     """Delete all but the most recent few failed or cancelled runs.
 
-    Retention proper only considers successful snapshots — you don't want a
+    Retention proper only considers successful snapshots, because you don't want a
     string of failures to satisfy your "keep 7 daily" rule and let good
     backups age out. But failures still take up space, so they get their own
     simple rule.
@@ -769,7 +769,7 @@ class Removal:
     reason: str
 
     def __str__(self) -> str:
-        return f"the backup from {self.label} — {self.reason}"
+        return f"the backup from {self.label}: {self.reason}"
 
 
 def apply_retention(
@@ -778,7 +778,7 @@ def apply_retention(
     """Prune snapshots that no retention rule keeps.
 
     Returns what was removed and why, rather than a count. A count is what
-    produced "Retention removed 1 old backup(s)" — technically true and
+    produced "Retention removed 1 old backup(s)", technically true and
     completely useless to somebody wondering which one, and why it and not
     another.
     """
@@ -817,7 +817,7 @@ def apply_retention(
                 continue
             events.record(
                 EventKind.SNAPSHOT_DELETED,
-                summary=f"Deleted by retention — {reason}.",
+                summary=f"Deleted by retention: {reason}.",
                 actor=events.ACTOR_RETENTION,
                 detail=f"Retention policy in force: {policy.describe()}",
                 **events.snapshot_context(row),
@@ -844,7 +844,7 @@ def delete_snapshot(
     ``actor`` and ``reason`` end up in the activity log, which is the only
     thing that will still be able to explain this deletion afterwards.
 
-    Returns ``(deleted, message)`` — the message is shown to the user.
+    Returns ``(deleted, message)``. The message is shown to the user.
     """
     with session_scope() as session:
         snapshot = session.get(Snapshot, snapshot_id)
@@ -853,7 +853,7 @@ def delete_snapshot(
         if snapshot.status == RunStatus.RUNNING:
             return False, "That backup is still running. Cancel it first, then delete it."
 
-        label = f"{snapshot.plan.name} — {snapshot.started_at:%d %b %Y %H:%M}"
+        label = f"{snapshot.plan.name} ({snapshot.started_at:%d %b %Y %H:%M})"
         prefix = snapshot.key_prefix
         try:
             backend = build_backend(snapshot.plan.storage_target)
@@ -870,7 +870,7 @@ def delete_snapshot(
 
         events.record(
             EventKind.SNAPSHOT_DELETED,
-            summary=f"Deleted — {reason}.",
+            summary=f"Deleted: {reason}.",
             actor=actor,
             detail=f"{removed} saved file(s) removed from storage.",
             **events.snapshot_context(snapshot),
@@ -878,7 +878,7 @@ def delete_snapshot(
         )
         session.delete(snapshot)
 
-    return True, f"Deleted “{label}” and its {removed} saved file(s)."
+    return True, f"Deleted '{label}' and its {removed} saved file(s)."
 
 
 def delete_unsuccessful_snapshots(plan_id: int | None = None) -> tuple[int, int]:
@@ -901,7 +901,7 @@ def delete_unsuccessful_snapshots(plan_id: int | None = None) -> tuple[int, int]
         ok, _ = delete_snapshot(
             snapshot_id,
             actor=events.ACTOR_YOU,
-            reason="cleared out with “delete failed backups”",
+            reason="cleared out with 'delete failed backups'",
         )
         if ok:
             deleted += 1
@@ -923,7 +923,7 @@ def count_unsuccessful_snapshots(plan_id: int | None = None) -> int:
 def preview_retention(
     plan_id: int, policy: RetentionPolicy
 ) -> tuple[list[Snapshot], list[Snapshot], dict[int, str]]:
-    """What retention *would* do — shown in the UI before anything is deleted.
+    """What retention *would* do, shown in the UI before anything is deleted.
 
     The third element maps snapshot id to the reason it would go, so the form
     can say which backup and why rather than just how many.
@@ -1024,7 +1024,7 @@ def describe_external_services(items: list[InventoryItem]) -> list[str]:
     """Name the services whose data was left alone, grouped by server.
 
     "2 services were skipped" is not actionable. Which two, and on whose
-    server, is — that's the difference between a note and something you can
+    server, is. That's the difference between a note and something you can
     go and look at.
     """
     from urllib.parse import urlsplit
@@ -1039,9 +1039,9 @@ def describe_external_services(items: list[InventoryItem]) -> list[str]:
         group = sorted(by_host[host], key=lambda i: (i.title or "").lower())
         lines.append(f"  On {host} ({len(group)} item(s)):")
         for item in group[:MAX_NAMED_SERVICES]:
-            lines.append(f"    · {item.title or item.item_id} — {item.item_type}")
+            lines.append(f"    - {item.title or item.item_id} ({item.item_type})")
         if len(group) > MAX_NAMED_SERVICES:
-            lines.append(f"    · …and {len(group) - MAX_NAMED_SERVICES} more")
+            lines.append(f"    - ...and {len(group) - MAX_NAMED_SERVICES} more")
     return lines
 
 
@@ -1056,7 +1056,7 @@ def _progress_line(done: int, total: int, outcome: ItemOutcome) -> str:
         detail = f"{_human_bytes(manifest_item.data_bytes)} via {manifest_item.method}"
     else:
         detail = manifest_item.method or "captured"
-    return f"[{done}/{total}] {title} — {detail}"
+    return f"[{done}/{total}] {title}: {detail}"
 
 
 def _set_total(snapshot_id: int, total: int) -> None:
@@ -1108,7 +1108,7 @@ def reap_interrupted_runs() -> int:
     """Fail any run left mid-flight by a restart or crash.
 
     Backups execute inside this process, so a snapshot still marked running
-    at startup cannot actually be running — it died with the last process.
+    at startup cannot actually be running. It died with the last process.
     Leaving it as "running" makes a dead job look alive forever, which is
     worse than no status at all.
     """
@@ -1126,7 +1126,7 @@ def reap_interrupted_runs() -> int:
             snapshot.status = RunStatus.FAILED
             snapshot.finished_at = snapshot.finished_at or datetime.now(UTC)
             snapshot.error = (
-                "Interrupted — agobackup stopped while this backup was running "
+                "Interrupted. agobackup stopped while this backup was running "
                 "(restart, container update, or host shutdown). Anything already "
                 "written is still on disk, but the snapshot is incomplete."
             )
@@ -1139,7 +1139,7 @@ def reap_interrupted_runs() -> int:
             )
             events.record(
                 EventKind.SNAPSHOT_FINISHED,
-                summary="Backup interrupted — agobackup restarted while it was running.",
+                summary="Backup interrupted. agobackup restarted while it was running.",
                 actor=events.ACTOR_SYSTEM,
                 detail=snapshot.error,
                 **events.snapshot_context(snapshot),
@@ -1171,10 +1171,10 @@ def _finish(snapshot_id: int, status: RunStatus, **fields: object) -> None:
 def _finished_summary(snapshot: Snapshot) -> str:
     written = _human_bytes(snapshot.bytes_written)
     if snapshot.status == RunStatus.SUCCESS:
-        return f"Backup finished — {snapshot.item_count} item(s), {written} written."
+        return f"Backup finished: {snapshot.item_count} item(s), {written} written."
     if snapshot.status == RunStatus.PARTIAL:
         return (
-            f"Backup finished with {snapshot.failed_count} failure(s) — "
+            f"Backup finished with {snapshot.failed_count} failure(s): "
             f"{snapshot.item_count} item(s), {written} written."
         )
     if snapshot.status == RunStatus.CANCELLED:

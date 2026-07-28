@@ -110,7 +110,7 @@ class LocalStorage(StorageBackend):
         target = self._path(destination_key)
         if source == target:
             raise ValueError(
-                f"Refusing to copy {source_key} onto itself — two snapshots share a "
+                f"Refusing to copy {source_key} onto itself. Two snapshots share a "
                 "repository prefix, which should be impossible."
             )
         target.parent.mkdir(parents=True, exist_ok=True)

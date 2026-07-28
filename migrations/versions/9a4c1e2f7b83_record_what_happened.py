@@ -3,7 +3,7 @@
 Adds the events table: an append-only activity log with no foreign keys, so
 a record of a deleted backup survives the backup, its plan and its
 organization. Existing snapshots are backfilled so the log is not empty on
-upgrade — but only with what can be derived honestly from rows that still
+upgrade, but only with what can be derived honestly from rows that still
 exist. Backups deleted before this migration ran cannot be recovered into
 it, and the Activity page says so rather than implying nothing happened.
 
@@ -68,7 +68,7 @@ def upgrade() -> None:
 def _backfill() -> None:
     """Seed the log from snapshots that still exist.
 
-    Everything written here is read off a real row — no invented deletions,
+    Everything written here is read off a real row. There are no invented deletions,
     no guessed reasons. A snapshot that finished gets a finished event with
     its actual counts; one still marked running gets only its start.
     """
@@ -145,10 +145,10 @@ def _finished_summary(row) -> str:
     status = (row["status"] or "").lower()
     items = row["item_count"] or 0
     if status == "success":
-        return f"Backup finished — {items} item(s), {written} written."
+        return f"Backup finished: {items} item(s), {written} written."
     if status == "partial":
         return (
-            f"Backup finished with {row['failed_count'] or 0} failure(s) — "
+            f"Backup finished with {row['failed_count'] or 0} failure(s): "
             f"{items} item(s), {written} written."
         )
     if status == "cancelled":

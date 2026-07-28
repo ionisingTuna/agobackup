@@ -43,5 +43,5 @@ class ExportNotSupportedError(AgolError):
 
 
 class PermissionError_(AgolError):
-    """Caller lacks privileges — most often the owner-or-admin restriction
+    """Caller lacks privileges, most often the owner-or-admin restriction
     on the portal ``export`` operation."""

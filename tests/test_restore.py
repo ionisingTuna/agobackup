@@ -37,7 +37,7 @@ class RestorePortal(FakePortal):
         self.writes: list[str] = []
         self.uploaded: list[str] = []
         #: Set to simulate somebody having edited the live web map since the
-        #: backup — the case a definition restore actually exists for.
+        #: backup, the case a definition restore actually exists for.
         self.live_webmap: dict | None = None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -157,7 +157,7 @@ def test_new_item_mode_warns_that_ids_cannot_be_reused(backed_up):
 
 
 def test_overwrite_is_unavailable_when_the_item_is_gone(restore_portal, plan: int, monkeypatch):
-    """A deleted layer can only come back as a new item — say so up front."""
+    """A deleted layer can only come back as a new item, so say so up front."""
     snapshot_id = run_plan(plan, trigger="test")
     restore_portal.live_items = set()  # somebody deleted it
 
@@ -329,7 +329,7 @@ def test_an_unavailable_mode_is_refused_server_side(backed_up):
 
 
 def test_finding_what_referenced_a_restored_item(backed_up):
-    """Read from the backup, not from ArcGIS — the list is free that way."""
+    """Read from the backup, not from ArcGIS, because the list is free that way."""
     snapshot_id, portal = backed_up
     calls_before = len(portal.writes)
 
@@ -363,7 +363,7 @@ def test_rewire_dry_run_changes_nothing(backed_up):
 
 def test_rewire_updates_both_the_item_id_and_the_service_url(backed_up):
     """A web map that only had its itemId swapped still points at the dead
-    service — the URL is stored separately and has to move too."""
+    service, because the URL is stored separately and has to move too."""
     snapshot_id, portal = backed_up
 
     job_id = restorer.create_job(

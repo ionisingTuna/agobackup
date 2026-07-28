@@ -102,7 +102,7 @@ def create_app() -> FastAPI:
     @app.exception_handler(StarletteHTTPException)
     async def _http_exception(request: Request, exc: StarletteHTTPException):
         # Unmatched routes raise Starlette's HTTPException, while our own
-        # handlers raise FastAPI's subclass — registering on the base catches
+        # handlers raise FastAPI's subclass, so registering on the base catches
         # both.
         if exc.status_code == 401:
             return RedirectResponse("/login", status_code=303)

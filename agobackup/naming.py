@@ -41,7 +41,7 @@ def slugify(text: str, *, fallback: str = "unnamed") -> str:
 
 
 def unique_slug(base: str, taken: Iterable[str], *, fallback: str = "unnamed") -> str:
-    """``base`` slugified, with ``-2``, ``-3``… appended if it collides."""
+    """``base`` slugified, with ``-2``, ``-3``... appended if it collides."""
     slug = slugify(base, fallback=fallback)
     existing = set(taken)
     if slug not in existing:
@@ -81,7 +81,7 @@ def sync_plan_slug(session, plan) -> str:  # type: ignore[no-untyped-def]
 
     Renaming a plan changes where *future* snapshots are written. Existing
     ones keep the location recorded on each snapshot row, so nothing is
-    orphaned or lost — the old folder simply stops growing.
+    orphaned or lost; the old folder simply stops growing.
     """
     from sqlalchemy import select
 

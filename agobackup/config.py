@@ -68,8 +68,8 @@ class Settings(BaseSettings):
     def default_timezone(self) -> str:
         """Pre-selected in the schedule picker.
 
-        Read from the standard ``TZ`` variable — the same one that sets the
-        container's clock — so a new plan defaults to the timezone the
+        Read from the standard ``TZ`` variable, the same one that sets the
+        container's clock, so a new plan defaults to the timezone the
         operator already configured rather than UTC.
         """
         import os

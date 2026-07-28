@@ -4,8 +4,8 @@ Nobody outside IT should have to know what ``0 2 * * *`` means. The UI asks
 for a frequency and a time; this module converts that to and from the cron
 expression APScheduler wants, so cron stays an implementation detail.
 
-Weekdays are emitted as names (``sun``, ``mon``, …) on purpose. APScheduler
-numbers weekdays from Monday, while standard cron numbers them from Sunday —
+Weekdays are emitted as names (``sun``, ``mon``, ...) on purpose. APScheduler
+numbers weekdays from Monday, while standard cron numbers them from Sunday,
 using names sidesteps a genuinely dangerous off-by-one.
 """
 
@@ -92,7 +92,7 @@ class Schedule:
     def describe(self) -> str:
         """Plain English, shown under the picker."""
         if self.frequency == MANUAL:
-            return "No automatic schedule — this plan only runs when you click Run now."
+            return "No automatic schedule. This plan only runs when you click Run now."
         clock = f"{_clamp(self.hour, 0, 23):02d}:{_clamp(self.minute, 0, 59):02d}"
         if self.frequency == HOURLY:
             return f"Every hour, at {_clamp(self.minute, 0, 59)} minutes past the hour."
@@ -174,7 +174,7 @@ def resolve_timezone(name: str) -> ZoneInfo:
 
 
 def next_run_preview(cron: str | None, timezone_name: str) -> str:
-    """"Next run Tue 28 Jul at 02:00" — reassurance that the picker worked."""
+    """"Next run Tue 28 Jul at 02:00": reassurance that the picker worked."""
     if not cron:
         return ""
     from apscheduler.triggers.cron import CronTrigger

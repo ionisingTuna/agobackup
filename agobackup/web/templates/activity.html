@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Activity — agobackup{% endblock %}
+{% block title %}Activity - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <h1>Activity</h1>
     <p class="subtitle">
-      What happened, and to what — including backups that no longer exist.
+      What happened, and to what, including backups that no longer exist.
       Nothing on this page is ever deleted.
     </p>
   </div>
@@ -36,7 +36,7 @@
           {% if event.snapshot_id %}
             <a href="/snapshots/{{ event.snapshot_id }}">{{ event.snapshot_label }}</a>
           {% else %}
-            <span class="hint">—</span>
+            <span class="hint">-</span>
           {% endif %}
           <div class="hint">{{ event.plan_name or 'plan removed' }}</div>
         </td>
@@ -65,7 +65,7 @@
 {% if log_begins %}
   <p class="footer-note">
     This log begins {{ log_begins.strftime('%d %b %Y %H:%M') }}. Anything that
-    happened before then was not recorded — earlier versions of agobackup kept
+    happened before then was not recorded. Earlier versions of agobackup kept
     no history that survived a backup being deleted.
   </p>
 {% endif %}

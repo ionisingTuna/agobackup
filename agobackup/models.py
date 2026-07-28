@@ -43,7 +43,7 @@ class SelectionMode(str, enum.Enum):
 class PortalKind(str, enum.Enum):
     """ArcGIS Online is elastic and Esri-run. ArcGIS Enterprise is somebody's
     server, and hitting every service on it wakes an ArcSOC process for each
-    one — enough of those at once takes the site down. The two need very
+    one, and enough of those at once takes the site down. The two need very
     different pacing, so we detect which we're talking to."""
 
     ARCGIS_ONLINE = "arcgis_online"
@@ -227,7 +227,7 @@ class BackupPlan(Base):
     #: Skip re-exporting layers whose `modified` timestamp is unchanged and
     #: reference the previous snapshot's payload instead.
     skip_unchanged: Mapped[bool] = mapped_column(Boolean, default=True)
-    #: Whether to read data from services agobackup does not host — i.e.
+    #: Whether to read data from services agobackup does not host, i.e.
     #: services running on somebody's ArcGIS Server. Off by default: each
     #: one touched wakes an ArcSOC process, and the underlying data lives in
     #: a geodatabase the organization is presumably already backing up.
@@ -322,7 +322,7 @@ class SnapshotItem(Base):
     owner: Mapped[str] = mapped_column(String(200), default="")
     folder: Mapped[str | None] = mapped_column(String(300))
     #: ArcGIS `modified` epoch-millis. Shown to people; NOT trusted for
-    #: change detection — it does not move when features are edited.
+    #: change detection, because it does not move when features are edited.
     source_modified: Mapped[int | None] = mapped_column(Integer)
     #: Combines the item's timestamp with the newest `lastEditDate` across
     #: the service's layers. This is what decides whether an export can be
@@ -426,7 +426,7 @@ class Event(Base):
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     kind: Mapped[EventKind] = mapped_column(Enum(EventKind), index=True)
 
-    #: Deliberately not ForeignKey — see the class docstring.
+    #: Deliberately not ForeignKey. See the class docstring.
     plan_id: Mapped[int | None] = mapped_column(Integer, index=True)
     plan_name: Mapped[str] = mapped_column(String(200), default="")
     snapshot_id: Mapped[int | None] = mapped_column(Integer, index=True)

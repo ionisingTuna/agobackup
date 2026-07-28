@@ -22,12 +22,12 @@
            value="{{ selected | join(',') }}">
 
   {% elif mode.value == 'items' %}
-    <input type="search" class="picker-filter" placeholder="Type to filter this list…"
+    <input type="search" class="picker-filter" placeholder="Type to filter this list..."
            oninput="filterPicker(this)" autocomplete="off">
     <select id="selection_value" name="selection_value" multiple size="12" required>
       {% for choice in choices %}
         <option value="{{ choice.value }}" {{ 'selected' if choice.value in selected }}>
-          {{ choice.label }}{% if choice.hint %} — {{ choice.hint }}{% endif %}
+          {{ choice.label }}{% if choice.hint %} - {{ choice.hint }}{% endif %}
         </option>
       {% endfor %}
     </select>
@@ -38,10 +38,10 @@
 
   {% else %}
     <select id="selection_value" name="selection_value" required>
-      <option value="" {{ 'selected' if not selected }} disabled>Choose one…</option>
+      <option value="" {{ 'selected' if not selected }} disabled>Choose one...</option>
       {% for choice in choices %}
         <option value="{{ choice.value }}" {{ 'selected' if choice.value in selected }}>
-          {{ choice.label }}{% if choice.hint %} — {{ choice.hint }}{% endif %}
+          {{ choice.label }}{% if choice.hint %} - {{ choice.hint }}{% endif %}
         </option>
       {% endfor %}
     </select>
@@ -49,7 +49,7 @@
     {% if mode.value == 'folder' %}
       <span class="hint">
         ArcGIS Online only lets us see folders belonging to the account agobackup
-        signs in with. To cover someone else’s folder, back up by person instead.
+        signs in with. To cover someone else's folder, back up by person instead.
       </span>
     {% elif mode.value == 'tag' %}
       <span class="hint">Tags found on recently updated items in your organization.</span>

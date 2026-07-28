@@ -1,6 +1,6 @@
 """S3-compatible object storage.
 
-One backend covers AWS S3, MinIO, Backblaze B2, Cloudflare R2 and Wasabi —
+One backend covers AWS S3, MinIO, Backblaze B2, Cloudflare R2 and Wasabi,
 set ``endpoint_url`` for anything that is not AWS.
 """
 

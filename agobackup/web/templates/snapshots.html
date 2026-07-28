@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Snapshots — agobackup{% endblock %}
+{% block title %}Snapshots - agobackup{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -49,12 +49,12 @@
         <td>{{ snapshot.plan.name }}</td>
         <td><span class="badge {{ snapshot.status.value }}">{{ snapshot.status.value }}</span></td>
         <td class="num">{{ snapshot.item_count }}</td>
-        <td class="num">{{ snapshot.failed_count or '—' }}</td>
+        <td class="num">{{ snapshot.failed_count or '-' }}</td>
         <td class="num">{{ snapshot.bytes_written | human_bytes }}</td>
         <td class="num">{{ snapshot.bytes_reused | human_bytes }}</td>
         <td class="num">{{ snapshot.duration_seconds | human_duration }}</td>
         <td>
-          {% if snapshot.verify_ok is none %}<span class="hint">—</span>
+          {% if snapshot.verify_ok is none %}<span class="hint">-</span>
           {% elif snapshot.verify_ok %}<span class="badge ok">passed</span>
           {% else %}<span class="badge failed">failed</span>{% endif %}
         </td>

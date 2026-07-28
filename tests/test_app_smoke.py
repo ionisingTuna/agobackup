@@ -65,7 +65,7 @@ def test_somewhere_to_put_backups_exists_without_configuring_anything():
     Deliberately not asserting on the name "Local backups": first-run setup
     only fires when the table is empty, so in a shared test database whether
     that particular row exists depends on which test file ran first. What
-    matters is the guarantee — a usable target exists, and running setup
+    matters is the guarantee: a usable target exists, and running setup
     again does not quietly add a second one.
     """
     from sqlalchemy import select
