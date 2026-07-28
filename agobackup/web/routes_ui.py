@@ -125,8 +125,11 @@ def dashboard(
     settings = get_settings()
     if settings.secret_is_default:
         warnings.append(
-            "AGOBACKUP_SECRET_KEY is still the built-in default. Set a real one "
-            "before storing production credentials."
+            "AGOBACKUP_SECRET_KEY is set to a placeholder value, so stored "
+            "credentials are not meaningfully protected. Either set a random one, "
+            "or delete the line from your .env and restart, and agobackup will "
+            "generate one for you. Existing saved passwords will need re-entering "
+            "once the key changes."
         )
     if not session.execute(select(Organization).limit(1)).scalar_one_or_none():
         warnings.append(

@@ -9,7 +9,7 @@ git clone https://github.com/palavido-dev/agobackup.git
 cd agobackup
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env          # edit AGOBACKUP_SECRET_KEY
+cp .env.example .env          # set an admin password
 agobackup serve --reload
 ```
 

@@ -12,11 +12,12 @@ Running agobackup means giving it credentials that can read everything in your
 ArcGIS organization, and write to it when you ask for a restore. It's worth
 being clear about what that implies.
 
-**ArcGIS credentials.** A username and password, encrypted at rest with
-`AGOBACKUP_SECRET_KEY` (Fernet, AES-128-CBC with HMAC). ArcGIS Online offers
-no long-lived unattended credential that can perform the portal export
-operation. API keys cannot hold admin privileges, so a real account is the
-only option available, not a shortcut taken here.
+**ArcGIS credentials.** A username and password, encrypted at rest (Fernet,
+AES-128-CBC with HMAC) with a random key generated on first start and kept in
+the data folder as `secret.key`, or with `AGOBACKUP_SECRET_KEY` if you set one
+yourself. ArcGIS Online offers no long-lived unattended credential that can
+perform the portal export operation. API keys cannot hold admin privileges, so
+a real account is the only option available, not a shortcut taken here.
 
 **Object storage credentials**, if you configure an S3 target. Encrypted the
 same way.
@@ -31,9 +32,12 @@ encryption; client-side encryption is on the roadmap but not implemented.
 
 ## Deploying it sensibly
 
-- **Set `AGOBACKUP_SECRET_KEY` to something random** before storing any real
-  credentials. Losing it means stored credentials can't be decrypted;
-  changing it has the same effect.
+- **Protect the data folder, and keep it.** It holds `secret.key`, which
+  decrypts every stored credential. Losing it means stored credentials can't
+  be decrypted, and changing the key has the same effect. Anyone who can read
+  that folder can read the ArcGIS password out of the database. Set
+  `AGOBACKUP_SECRET_KEY` yourself if you would rather the key lived in a
+  secrets manager than on disk beside the database it protects.
 - **Don't expose it to the internet** without a reverse proxy terminating
   TLS, and set `AGOBACKUP_SECURE_COOKIES=true` when you do. There is no
   rate limiting on the login form.

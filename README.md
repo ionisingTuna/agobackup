@@ -62,31 +62,60 @@ S3-compatible bucket.
 
 ## Quick start
 
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or
+Docker Engine on a server) and nothing else. These commands are the same on
+Windows, macOS and Linux.
+
+**1. Get the files.**
+
 ```bash
 git clone https://github.com/palavido-dev/agobackup.git
 cd agobackup
+```
+
+**2. Create your settings file.** `.env.example` is a template; copying it
+gives you a `.env` to edit.
+
+```bash
 cp .env.example .env
+```
 
-# Generate a real secret key. This encrypts stored credentials.
-sed -i "s/^AGOBACKUP_SECRET_KEY=.*/AGOBACKUP_SECRET_KEY=$(openssl rand -hex 32)/" .env
+On Windows, `copy .env.example .env` in Command Prompt does the same thing.
 
+**3. Set a password.** Open `.env` in any text editor and change
+`AGOBACKUP_ADMIN_PASSWORD` to something only you know. That is the password
+you will sign in with. Everything else in the file has a working default, so
+you can leave it alone.
+
+**4. Start it.**
+
+```bash
 docker compose up -d
 ```
 
 That pulls a published image (`ghcr.io/palavido-dev/agobackup`, amd64 and
-arm64). To build from source instead:
+arm64) and starts it in the background. To build from source instead:
 
 ```bash
 cp docker-compose.override.yml.example docker-compose.override.yml
 docker compose up -d --build
 ```
 
-Open <http://localhost:8000> and sign in with the credentials from `.env`. Then:
+**5. Open <http://localhost:8000>** and sign in as `admin` with the password
+you set. Then:
 
 1. **Organizations**: connect your ArcGIS Online org and test the connection.
 2. **Storage**: confirm the local target, or add an S3 bucket.
 3. **Plans**: create a plan, pick what to back up, set a schedule, save.
 4. **Run now**: watch the log stream, then check the snapshot.
+
+There is no encryption key to generate. The first time agobackup starts it
+creates a random one for itself and keeps it in the `data` folder, as
+`data/secret.key`. It encrypts the ArcGIS password you type into the
+Organizations page, so keep that folder: without it those saved passwords
+cannot be read back, and you would have to enter them again. If you would
+rather hold the key somewhere else, set `AGOBACKUP_SECRET_KEY` in `.env` and
+agobackup will use yours and never write a file.
 
 ### Without Docker
 
@@ -108,8 +137,9 @@ Accounts that sign in through SAML/enterprise identity or with enforced MFA
 cannot be used for unattended backups. That is an ArcGIS Online constraint, not
 one this tool can work around.
 
-Credentials are encrypted at rest with `AGOBACKUP_SECRET_KEY`. Changing that
-key makes previously stored credentials unreadable.
+Credentials are encrypted at rest with the key described in the quick start.
+Changing that key makes previously stored credentials unreadable, so if you
+move an installation, move the `data` folder with it.
 
 ## Things worth knowing before you rely on any AGO backup
 

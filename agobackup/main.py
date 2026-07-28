@@ -71,8 +71,16 @@ async def lifespan(app: FastAPI):
     scheduler.start()
     if settings.secret_is_default:
         log.warning(
-            "AGOBACKUP_SECRET_KEY is the built-in default. Stored credentials are "
-            "not meaningfully protected until you set your own."
+            "AGOBACKUP_SECRET_KEY is set to a placeholder value. Stored credentials "
+            "are not meaningfully protected until you set your own, or remove the "
+            "setting entirely and let agobackup generate one."
+        )
+    elif settings.secret_key_generated:
+        log.info(
+            "Credentials are encrypted with the key in %s. Keep that file: without "
+            "it, saved ArcGIS passwords cannot be read back. It is created "
+            "automatically, so back up the data folder along with your backups.",
+            settings.secret_key_file,
         )
     try:
         yield
