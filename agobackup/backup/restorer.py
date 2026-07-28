@@ -22,6 +22,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from .. import events
 from ..agol.client import AgolClient
 from ..agol.errors import AgolError
 from ..agol.restore import (
@@ -33,6 +34,7 @@ from ..config import get_settings
 from ..crypto import decrypt
 from ..db import session_scope
 from ..models import (
+    EventKind,
     Organization,
     RestoreJob,
     RestoreMode,
@@ -43,6 +45,14 @@ from ..models import (
 from ..storage import build_backend
 
 log = logging.getLogger(__name__)
+
+#: Short names for the activity log, where there is no room to explain.
+RESTORE_MODE_LABELS = {
+    RestoreMode.OVERWRITE: "into the existing layer",
+    RestoreMode.DEFINITION: "over the existing item's configuration",
+    RestoreMode.NEW_ITEM: "as a new item",
+    RestoreMode.REWIRE: "repointing references",
+}
 
 #: Item types whose saved JSON can be pushed back over the live version.
 DEFINITION_TYPES = {
@@ -298,6 +308,25 @@ def _finish(job_id: int, status: RunStatus, *, target: str | None = None, error:
             job.target_item_id = target
         if error:
             job.error = error
+
+        # Dry runs are deliberately not recorded: nothing changed, so there is
+        # nothing anybody will need to account for later. Real restores are
+        # recorded here as well as on the job, because the job row is attached
+        # to a snapshot and dies with it — and "who put this back, and when?"
+        # has to remain answerable after that backup ages out.
+        if not job.dry_run:
+            outcome = "completed" if status == RunStatus.SUCCESS else status.value
+            events.record(
+                EventKind.RESTORE_FINISHED,
+                summary=(
+                    f"Restore of “{job.title or job.item_id}” {outcome} "
+                    f"({RESTORE_MODE_LABELS.get(job.mode, job.mode.value)})."
+                ),
+                actor=events.ACTOR_YOU,
+                detail=error,
+                **events.snapshot_context(job.snapshot),
+                session=session,
+            )
 
 
 def run_job(job_id: int) -> None:

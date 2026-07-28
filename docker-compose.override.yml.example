@@ -1,0 +1,14 @@
+# Build from source instead of pulling the published image.
+#
+# Copy this to `docker-compose.override.yml` — Docker Compose picks that up
+# automatically, and it's gitignored, so you can develop against your own
+# build without editing the file everyone else uses.
+#
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+#   docker compose up -d --build
+
+services:
+  agobackup:
+    build: .
+    image: agobackup:local
+    pull_policy: never

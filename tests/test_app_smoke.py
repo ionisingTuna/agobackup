@@ -59,9 +59,46 @@ def test_pages_render_after_sign_in(client: TestClient):
         assert "agobackup" in response.text
 
 
-def test_default_storage_target_exists(client: TestClient):
+def test_somewhere_to_put_backups_exists_without_configuring_anything():
+    """Nobody should have to set up storage before their first backup.
+
+    Deliberately not asserting on the name "Local backups": first-run setup
+    only fires when the table is empty, so in a shared test database whether
+    that particular row exists depends on which test file ran first. What
+    matters is the guarantee — a usable target exists, and running setup
+    again does not quietly add a second one.
+    """
+    from sqlalchemy import select
+
+    from agobackup.db import session_scope
+    from agobackup.main import bootstrap
+    from agobackup.models import StorageTarget
+
+    bootstrap()
+    with session_scope() as session:
+        before = len(list(session.execute(select(StorageTarget)).scalars().all()))
+    assert before >= 1
+
+    bootstrap()
+    with session_scope() as session:
+        after = len(list(session.execute(select(StorageTarget)).scalars().all()))
+    assert after == before
+
+
+def test_the_storage_page_lists_what_is_configured(client: TestClient):
+    from sqlalchemy import select
+
+    from agobackup.db import session_scope
+    from agobackup.models import StorageTarget
+
     sign_in(client)
-    assert "Local backups" in client.get("/storage").text
+    with session_scope() as session:
+        names = [target.name for target in session.execute(select(StorageTarget)).scalars()]
+
+    body = client.get("/storage").text
+    assert names
+    for name in names:
+        assert name in body
 
 
 def test_schedule_preview_speaks_english(client: TestClient):

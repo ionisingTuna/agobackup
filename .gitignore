@@ -25,12 +25,12 @@ backups/
 # Release/update archives are build artifacts, never source.
 *.zip
 
+# Local compose tweaks (building from source, different ports, ...).
+docker-compose.override.yml
+
 # Internal notes, not documentation for users.
 RESEARCH.md
 
 .DS_Store
 .idea/
 .vscode/
-
-# Local compose tweaks (building from source, different ports, ...).
-docker-compose.override.yml

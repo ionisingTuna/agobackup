@@ -252,6 +252,7 @@
 
   <div class="card">
     <h3>How long to keep backups</h3>
+    <div id="retention-settings">
     <div class="field-row">
       <div class="field">
         <label for="retention_preset">Keep backups for</label>
@@ -261,8 +262,6 @@
           {% endfor %}
           <option value="custom" {{ 'selected' if retention_preset == 'custom' }}>Custom…</option>
         </select>
-        <span class="hint">Older backups are deleted automatically. The most recent one
-          is never deleted, whatever you choose here.</span>
       </div>
     </div>
 
@@ -293,11 +292,27 @@
         </div>
       </div>
     </div>
+    </div>
+
+    <div id="retention-preview"
+         hx-post="/plans/preview-retention"
+         hx-trigger="change from:#retention-settings"
+         hx-include="#retention-settings"
+         hx-target="#retention-preview"
+         hx-swap="innerHTML">
+      {% include "partials/retention_preview.html" %}
+    </div>
 
     {% if retention_prune %}
       <div class="alert warning">
-        With the currently saved setting, {{ retention_prune | length }} older
-        backup{{ '' if retention_prune | length == 1 else 's' }} will be deleted on the next run.
+        <strong>On the next run, {{ retention_prune | length }} older
+        backup{{ '' if retention_prune | length == 1 else 's' }} will be deleted:</strong>
+        <ul class="retention-lines">
+          {% for snapshot in retention_prune %}
+            <li>{{ snapshot.started_at.strftime('%d %b %Y %H:%M') }} —
+                {{ retention_reasons.get(snapshot.id, 'no retention rule keeps it') }}</li>
+          {% endfor %}
+        </ul>
       </div>
     {% endif %}
   </div>

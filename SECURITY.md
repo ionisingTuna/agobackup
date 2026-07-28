@@ -46,7 +46,9 @@ encryption; client-side encryption is on the roadmap but not implemented.
 
 ## Known limitations
 
-- No multi-user accounts, roles, or audit log of who did what.
+- No multi-user accounts or roles. The Activity page records what happened to
+  each backup and what caused it, but with a single login it cannot tell you
+  *who* — every action is attributed to the one account.
 - No brute-force protection on the login form.
 - Backups at rest are not encrypted by agobackup itself.
 - The web UI has no CSRF tokens; it relies on `SameSite=Lax` cookies. Don't

@@ -12,6 +12,8 @@
 - Skip-unchanged deduplication via hard links / server-side copy
 - SHA-256 + feature-count manifests, on-demand verification
 - Healthcheck pings, live run log in the UI
+- An activity log that outlives what it describes, so a deleted backup can
+  still account for itself
 
 - **Restore, from the browser**: download any artifact; put data back into the
   existing layer (keeping its item ID and service URL); push a saved web map or

@@ -28,7 +28,13 @@ S3-compatible bucket.
 - **Scheduling** built into the app, with cron expressions and real timezones.
   No host crontab, no scripts to babysit.
 - **Retention** using grandfather-father-son rules with the same semantics as
-  restic and borg, and a preview of what pruning would delete before it runs.
+  restic and borg, described in plain English rather than bucket arithmetic,
+  and with a preview naming exactly which backups pruning would delete and why.
+- **An activity log that outlives what it describes.** Every other record in a
+  backup tool dies with the backup it belongs to, which is precisely the moment
+  you need it. Snapshot created, finished, deleted — and by what: you, the
+  schedule, retention, cleanup. Nothing on that page is ever deleted, so
+  "where did my backup go?" always has an answer.
 - **Every backup is a full backup.** Restore from any of them and you get
   everything as it was at that moment — no chain of differentials to replay, and
   deleting an old backup can never damage a newer one. Layers that haven't been
@@ -68,8 +74,12 @@ docker compose up -d
 ```
 
 That pulls a published image (`ghcr.io/palavido-dev/agobackup`, amd64 and
-arm64). To build from source instead, comment out `image:` in
-`docker-compose.yml` and uncomment `build: .`.
+arm64). To build from source instead:
+
+```bash
+cp docker-compose.override.yml.example docker-compose.override.yml
+docker compose up -d --build
+```
 
 Open <http://localhost:8000> and sign in with the credentials from `.env`. Then:
 

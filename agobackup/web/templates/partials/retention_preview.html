@@ -1,0 +1,8 @@
+<ul class="retention-lines">
+  {% for line in explanation.lines %}
+    <li>{{ line }}</li>
+  {% endfor %}
+</ul>
+{% if explanation.warning %}
+  <div class="alert warning">{{ explanation.warning }}</div>
+{% endif %}

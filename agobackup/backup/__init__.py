@@ -1,9 +1,17 @@
 """Snapshot creation, retention and verification."""
 
 from .manifest import Manifest, ManifestItem
-from .retention import RetentionPlan, RetentionPolicy, SnapshotRef, plan_retention
+from .retention import (
+    Explanation,
+    RetentionPlan,
+    RetentionPolicy,
+    SnapshotRef,
+    explain,
+    plan_retention,
+)
 from .runner import (
     PlanAlreadyRunning,
+    Removal,
     active_snapshot_id,
     apply_retention,
     preview_retention,
@@ -14,9 +22,11 @@ from .runner import (
 from .verify import VerifyReport, verify_snapshot
 
 __all__ = [
+    "Explanation",
     "Manifest",
     "ManifestItem",
     "PlanAlreadyRunning",
+    "Removal",
     "RetentionPlan",
     "RetentionPolicy",
     "active_snapshot_id",
@@ -24,6 +34,7 @@ __all__ = [
     "SnapshotRef",
     "VerifyReport",
     "apply_retention",
+    "explain",
     "plan_retention",
     "preview_retention",
     "request_cancel",

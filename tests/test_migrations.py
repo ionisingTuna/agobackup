@@ -134,6 +134,32 @@ def test_adopting_a_database_with_no_version_table(db_url: str):
     assert "slug" in columns
 
 
+def test_upgrade_seeds_the_activity_log_from_existing_snapshots(db_url: str):
+    """Upgrading shouldn't present an empty history for backups you still have.
+
+    Only what can be read off a real row is written — no invented deletions
+    for backups that disappeared before this table existed.
+    """
+    seed_pre_slug_database(db_url)
+    command.upgrade(alembic_config(db_url), "head")
+
+    engine = create_engine(db_url)
+    with engine.connect() as connection:
+        rows = list(
+            connection.execute(
+                text("SELECT kind, snapshot_id, plan_name, actor, summary FROM events")
+            )
+        )
+    engine.dispose()
+
+    kinds = [row[0] for row in rows]
+    assert "SNAPSHOT_STARTED" in kinds
+    assert "SNAPSHOT_DELETED" not in kinds, "a deletion was invented, not observed"
+    assert all(row[1] == 1 for row in rows)
+    assert all(row[2] == "Nightly — everything" for row in rows)
+    assert all(row[3] == "you" for row in rows)  # the seeded run was manual
+
+
 def test_downgrade_is_possible(db_url: str):
     seed_pre_slug_database(db_url)
     config = alembic_config(db_url)

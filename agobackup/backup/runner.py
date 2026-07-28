@@ -13,7 +13,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import __version__
+from .. import __version__, events
 from ..agol.client import AgolClient
 from ..agol.errors import AgolError
 from ..agol.export import (
@@ -31,6 +31,7 @@ from ..crypto import decrypt
 from ..db import session_scope
 from ..models import (
     BackupPlan,
+    EventKind,
     ItemStatus,
     LogLine,
     Organization,
@@ -144,6 +145,13 @@ def snapshot_key(
     return f"{org_slug or 'organization'}/{plan_slug or 'backup'}/{stamp}-{snapshot_id}"
 
 
+def _actor_for(trigger: str) -> str:
+    return {
+        "manual": events.ACTOR_YOU,
+        "schedule": events.ACTOR_SCHEDULE,
+    }.get(trigger, events.ACTOR_SYSTEM)
+
+
 def _create_snapshot_row(plan_id: int, started: datetime, trigger: str) -> int:
     """Claim the run by writing a RUNNING row before doing any work."""
     with session_scope() as session:
@@ -156,7 +164,28 @@ def _create_snapshot_row(plan_id: int, started: datetime, trigger: str) -> int:
         )
         session.add(snapshot)
         session.flush()
+
+        plan = session.get(BackupPlan, plan_id)
+        events.record(
+            EventKind.SNAPSHOT_STARTED,
+            summary=f"Backup started, {_started_by(trigger)}.",
+            actor=_actor_for(trigger),
+            plan_id=plan_id,
+            plan_name=plan.name if plan is not None else "",
+            snapshot_id=snapshot.id,
+            snapshot_label=events.label_for(snapshot),
+            session=session,
+            ts=started,
+        )
         return snapshot.id
+
+
+def _started_by(trigger: str) -> str:
+    if trigger == "manual":
+        return "run by hand"
+    if trigger == "schedule":
+        return "on schedule"
+    return f"triggered by {trigger}"
 
 
 def claim(plan_id: int, trigger: str) -> tuple[int, datetime]:
@@ -473,9 +502,8 @@ def _execute(
             f"{_human_bytes(sum(o.bytes_written for o in outcomes))} written",
         )
 
-    pruned = apply_retention(plan_id, policy, backend)
-    if pruned:
-        _log(snapshot_id, "INFO", f"Retention removed {pruned} old backup(s)")
+    for removal in apply_retention(plan_id, policy, backend):
+        _log(snapshot_id, "INFO", f"Retention deleted {removal}.")
 
     discarded = prune_old_failures(plan_id, backend)
     if discarded:
@@ -720,15 +748,40 @@ def prune_old_failures(plan_id: int, backend: StorageBackend) -> int:
 
     removed = 0
     for snapshot_id in ids:
-        ok, _ = delete_snapshot(snapshot_id)
+        ok, _ = delete_snapshot(
+            snapshot_id,
+            actor=events.ACTOR_CLEANUP,
+            reason=(
+                "an old failed or cancelled run, and only the "
+                f"{KEEP_RECENT_FAILURES} most recent are kept for diagnosis"
+            ),
+        )
         removed += 1 if ok else 0
     return removed
 
 
+@dataclass(frozen=True, slots=True)
+class Removal:
+    """One snapshot retention deleted, and why."""
+
+    snapshot_id: int
+    label: str
+    reason: str
+
+    def __str__(self) -> str:
+        return f"the backup from {self.label} — {self.reason}"
+
+
 def apply_retention(
     plan_id: int, policy: RetentionPolicy, backend: StorageBackend, *, dry_run: bool = False
-) -> int:
-    """Prune snapshots that no retention rule keeps. Returns the count removed."""
+) -> list[Removal]:
+    """Prune snapshots that no retention rule keeps.
+
+    Returns what was removed and why, rather than a count. A count is what
+    produced "Retention removed 1 old backup(s)" — technically true and
+    completely useless to somebody wondering which one, and why it and not
+    another.
+    """
     with session_scope() as session:
         rows = (
             session.execute(
@@ -744,30 +797,52 @@ def apply_retention(
         )
         refs = [SnapshotRef(id=row.id, timestamp=row.started_at) for row in rows]
         decision = plan_retention(refs, policy)
-        if dry_run:
-            return len(decision.prune)
-
         by_id = {row.id: row for row in rows}
-        removed = 0
+
+        if dry_run:
+            return [
+                Removal(ref.id, events.label_for(by_id[ref.id]), decision.reasons[ref.id])
+                for ref in decision.prune
+            ]
+
+        removed: list[Removal] = []
         for ref in decision.prune:
             row = by_id[ref.id]
+            reason = decision.reasons[ref.id]
+            label = events.label_for(row)
             try:
                 backend.delete_prefix(row.key_prefix)
             except Exception as exc:  # noqa: BLE001
                 log.error("Could not delete %s from storage: %s", row.key_prefix, exc)
                 continue
+            events.record(
+                EventKind.SNAPSHOT_DELETED,
+                summary=f"Deleted by retention — {reason}.",
+                actor=events.ACTOR_RETENTION,
+                detail=f"Retention policy in force: {policy.describe()}",
+                **events.snapshot_context(row),
+                session=session,
+            )
             session.delete(row)
-            removed += 1
+            removed.append(Removal(ref.id, label, reason))
         return removed
 
 
-def delete_snapshot(snapshot_id: int) -> tuple[bool, str]:
+def delete_snapshot(
+    snapshot_id: int,
+    *,
+    actor: str = events.ACTOR_YOU,
+    reason: str = "deleted from the Backups page",
+) -> tuple[bool, str]:
     """Remove a snapshot's stored files and its record.
 
     Snapshots are self-contained: a reused item is copied (hard-linked on
     local disk, server-side copied on S3) into its own snapshot rather than
     pointed at an older one, so deleting an old snapshot can never hollow
     out a newer one.
+
+    ``actor`` and ``reason`` end up in the activity log, which is the only
+    thing that will still be able to explain this deletion afterwards.
 
     Returns ``(deleted, message)`` — the message is shown to the user.
     """
@@ -793,6 +868,14 @@ def delete_snapshot(snapshot_id: int) -> tuple[bool, str]:
                 log.error("Could not delete %s from storage: %s", prefix, exc)
                 return False, f"Could not delete the saved files: {exc}"
 
+        events.record(
+            EventKind.SNAPSHOT_DELETED,
+            summary=f"Deleted — {reason}.",
+            actor=actor,
+            detail=f"{removed} saved file(s) removed from storage.",
+            **events.snapshot_context(snapshot),
+            session=session,
+        )
         session.delete(snapshot)
 
     return True, f"Deleted “{label}” and its {removed} saved file(s)."
@@ -815,7 +898,11 @@ def delete_unsuccessful_snapshots(plan_id: int | None = None) -> tuple[int, int]
     deleted = 0
     problems = 0
     for snapshot_id in ids:
-        ok, _ = delete_snapshot(snapshot_id)
+        ok, _ = delete_snapshot(
+            snapshot_id,
+            actor=events.ACTOR_YOU,
+            reason="cleared out with “delete failed backups”",
+        )
         if ok:
             deleted += 1
         else:
@@ -835,8 +922,12 @@ def count_unsuccessful_snapshots(plan_id: int | None = None) -> int:
 
 def preview_retention(
     plan_id: int, policy: RetentionPolicy
-) -> tuple[list[Snapshot], list[Snapshot]]:
-    """What retention *would* do — shown in the UI before anything is deleted."""
+) -> tuple[list[Snapshot], list[Snapshot], dict[int, str]]:
+    """What retention *would* do — shown in the UI before anything is deleted.
+
+    The third element maps snapshot id to the reason it would go, so the form
+    can say which backup and why rather than just how many.
+    """
     with session_scope() as session:
         rows = (
             session.execute(
@@ -857,6 +948,7 @@ def preview_retention(
         return (
             [by_id[ref.id] for ref in decision.keep],
             [by_id[ref.id] for ref in decision.prune],
+            dict(decision.reasons),
         )
 
 
@@ -1045,6 +1137,14 @@ def reap_interrupted_runs() -> int:
                     message="Run interrupted: agobackup restarted before this backup finished.",
                 )
             )
+            events.record(
+                EventKind.SNAPSHOT_FINISHED,
+                summary="Backup interrupted — agobackup restarted while it was running.",
+                actor=events.ACTOR_SYSTEM,
+                detail=snapshot.error,
+                **events.snapshot_context(snapshot),
+                session=session,
+            )
         return len(stale)
 
 
@@ -1057,6 +1157,29 @@ def _finish(snapshot_id: int, status: RunStatus, **fields: object) -> None:
         snapshot.finished_at = datetime.now(UTC)
         for key, value in fields.items():
             setattr(snapshot, key, value)
+
+        events.record(
+            EventKind.SNAPSHOT_FINISHED,
+            summary=_finished_summary(snapshot),
+            actor=_actor_for(snapshot.trigger),
+            detail=snapshot.error,
+            **events.snapshot_context(snapshot),
+            session=session,
+        )
+
+
+def _finished_summary(snapshot: Snapshot) -> str:
+    written = _human_bytes(snapshot.bytes_written)
+    if snapshot.status == RunStatus.SUCCESS:
+        return f"Backup finished — {snapshot.item_count} item(s), {written} written."
+    if snapshot.status == RunStatus.PARTIAL:
+        return (
+            f"Backup finished with {snapshot.failed_count} failure(s) — "
+            f"{snapshot.item_count} item(s), {written} written."
+        )
+    if snapshot.status == RunStatus.CANCELLED:
+        return f"Backup cancelled after {snapshot.item_count} item(s)."
+    return f"Backup failed after {snapshot.item_count} item(s)."
 
 
 def _log(snapshot_id: int, level: str, message: str) -> None:

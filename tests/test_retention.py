@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from agobackup.backup.retention import RetentionPolicy, SnapshotRef, plan_retention
+from agobackup.backup.retention import (
+    RETENTION_PRESETS,
+    RetentionPolicy,
+    SnapshotRef,
+    explain,
+    plan_retention,
+)
 
 
 def daily_snapshots(count: int, *, start: datetime | None = None) -> list[SnapshotRef]:
@@ -38,7 +44,11 @@ def test_keep_daily_keeps_newest_per_calendar_day():
     ]
     plan = plan_retention(
         snapshots,
-        RetentionPolicy(keep_daily=2, keep_weekly=0, keep_monthly=0, keep_yearly=0),
+        # keep_last pinned to zero: this is a test of the calendar bucket on
+        # its own, and the default keep_last would rescue the duplicate.
+        RetentionPolicy(
+            keep_last=0, keep_daily=2, keep_weekly=0, keep_monthly=0, keep_yearly=0
+        ),
     )
     kept = {snapshot.id for snapshot in plan.keep}
     assert 1 in kept  # newest of today
@@ -94,3 +104,78 @@ def test_unsorted_input_is_handled():
 def test_policy_description_is_readable():
     assert "7 daily" in RetentionPolicy().describe()
     assert RetentionPolicy(0, 0, 0, 0, 0).describe().startswith("Keep every")
+
+
+# ----------------------------------------------------------------------
+# The same-day trap
+#
+# A backup run by hand at 14:18 and the nightly schedule at 14:30 land in the
+# same daily bucket, so with keep_last at zero the deliberate one is deleted
+# minutes after it was taken. This actually happened. These tests are here so
+# it cannot happen again quietly.
+# ----------------------------------------------------------------------
+
+
+def _same_day_pair() -> list[SnapshotRef]:
+    base = datetime(2026, 7, 28, 14, 30, tzinfo=UTC)
+    return [
+        SnapshotRef(id=2, timestamp=base - timedelta(minutes=12)),  # run by hand
+        SnapshotRef(id=3, timestamp=base),  # the schedule, right after
+    ]
+
+
+def test_default_policy_protects_a_backup_taken_by_hand():
+    plan = plan_retention(_same_day_pair(), RetentionPolicy())
+    assert {s.id for s in plan.keep} == {2, 3}
+    assert plan.prune == []
+
+
+def test_every_preset_except_forever_protects_it_too():
+    for name, (_, policy) in RETENTION_PRESETS.items():
+        if name == "forever":
+            continue
+        plan = plan_retention(_same_day_pair(), policy)
+        assert plan.prune == [], f"preset {name!r} would delete a same-day backup"
+
+
+def test_pruning_says_which_backup_displaced_it():
+    """A deletion has to be able to explain itself; a count cannot."""
+    plan = plan_retention(_same_day_pair(), RetentionPolicy(keep_last=0, keep_daily=7))
+    (doomed,) = plan.prune
+    reason = plan.reasons[doomed.id]
+
+    assert doomed.id == 2
+    assert "same day" in reason
+    assert "28 Jul 2026 14:30" in reason  # names the backup that took the slot
+
+
+def test_pruning_beyond_the_limit_says_so():
+    plan = plan_retention(
+        daily_snapshots(10),
+        RetentionPolicy(keep_last=0, keep_daily=3, keep_weekly=0, keep_monthly=0, keep_yearly=0),
+    )
+    assert plan.prune
+    assert "older than the 3 days" in plan.reasons[plan.prune[0].id]
+
+
+def test_explanation_warns_about_the_same_day_trap():
+    warned = explain(RetentionPolicy(keep_last=0, keep_daily=7))
+    assert warned.warning is not None
+    assert "same day" in warned.warning
+
+    safe = explain(RetentionPolicy(keep_last=3, keep_daily=7))
+    assert safe.warning is None
+    assert any("3 most recent" in line for line in safe.lines)
+
+
+def test_explanation_avoids_jargon():
+    """Nobody should have to know what a grandfather-father-son scheme is."""
+    text = " ".join(explain(RetentionPolicy()).lines).lower()
+    for jargon in ("bucket", "gfs", "cron", "grandfather", "policy"):
+        assert jargon not in text
+
+
+def test_keeping_everything_still_says_something_useful():
+    forever = explain(RetentionPolicy(0, 0, 0, 0, 0))
+    assert "Every backup is kept" in forever.lines[0]
+    assert forever.warning is not None  # the disk will fill; say so

@@ -12,13 +12,14 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response, Streamin
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import history, schedule
+from .. import events, history, schedule
 from ..agol import orgdata
 from ..agol.client import AgolClient
 from ..backup import restorer
 from ..backup.retention import (
     RETENTION_PRESETS,
     RetentionPolicy,
+    explain,
     policy_for_preset,
     preset_for,
 )
@@ -37,6 +38,7 @@ from ..crypto import decrypt, encrypt, verify_password
 from ..db import get_session
 from ..models import (
     BackupPlan,
+    EventKind,
     LogLine,
     Organization,
     PortalKind,
@@ -287,6 +289,18 @@ def delete_organization(
     if organization:
         for plan in organization.plans:
             remove_plan(plan.id)
+            events.record(
+                EventKind.ORGANIZATION_DELETED,
+                summary=(
+                    f"Organization “{organization.name}” was removed, taking this "
+                    f"plan and the records of its {len(plan.snapshots)} backup(s) "
+                    "with it. The saved files were left in storage."
+                ),
+                actor=events.ACTOR_YOU,
+                plan_id=plan.id,
+                plan_name=plan.name,
+                session=session,
+            )
         session.delete(organization)
         session.commit()
         flash(request, "Organization removed.")
@@ -452,12 +466,12 @@ def _plan_form_context(
             keep_monthly=plan.keep_monthly,
             keep_yearly=plan.keep_yearly,
         )
-        keep, prune = preview_retention(plan.id, policy)
+        keep, prune, prune_reasons = preview_retention(plan.id, policy)
         current_schedule = schedule.from_cron(plan.schedule_cron)
         timezone_name = plan.timezone_name
     else:
         policy = RetentionPolicy()
-        keep, prune = [], []
+        keep, prune, prune_reasons = [], [], {}
         current_schedule = schedule.Schedule()
         timezone_name = get_settings().default_timezone
 
@@ -482,8 +496,10 @@ def _plan_form_context(
         "retention_preset": preset_for(policy),
         "policy": policy,
         "policy_description": policy.describe(),
+        "explanation": explain(policy),
         "retention_keep": keep,
         "retention_prune": prune,
+        "retention_reasons": prune_reasons,
         "flashes": pop_flashes(request),
     }
 
@@ -601,7 +617,7 @@ def save_plan(
     timezone_name: str = Form("UTC"),
     enabled: bool = Form(False),
     retention_preset: str = Form("year"),
-    keep_last: int = Form(0),
+    keep_last: int = Form(3),
     keep_daily: int = Form(7),
     keep_weekly: int = Form(4),
     keep_monthly: int = Form(12),
@@ -673,6 +689,18 @@ def delete_plan(
     plan = session.get(BackupPlan, plan_id)
     if plan:
         remove_plan(plan_id)
+        # Recorded before the delete, while the counts and names still exist.
+        events.record(
+            EventKind.PLAN_DELETED,
+            summary=(
+                f"Plan deleted, along with the records of its {len(plan.snapshots)} "
+                "backup(s). The saved files were left in storage."
+            ),
+            actor=events.ACTOR_YOU,
+            plan_id=plan.id,
+            plan_name=plan.name,
+            session=session,
+        )
         session.delete(plan)
         session.commit()
         flash(request, "Plan deleted. Existing snapshots in storage were left in place.")
@@ -734,6 +762,70 @@ def preview_schedule(
             "description": chosen.describe(),
             "next_run_text": schedule.next_run_preview(chosen.to_cron(), timezone_name),
             "timezone_name": timezone_name,
+        },
+    )
+
+
+@router.post("/plans/preview-retention", response_class=HTMLResponse)
+def preview_retention_text(
+    request: Request,
+    retention_preset: str = Form("year"),
+    keep_last: int = Form(0),
+    keep_daily: int = Form(0),
+    keep_weekly: int = Form(0),
+    keep_monthly: int = Form(0),
+    keep_yearly: int = Form(0),
+    user: User = Depends(current_user),
+):
+    """Live "here's what that actually means" under the retention picker.
+
+    The same shape as the schedule preview, and for the same reason: the
+    consequences of a setting belong next to the setting, not in a surprise
+    six weeks later.
+    """
+    policy = policy_for_preset(retention_preset) or RetentionPolicy(
+        keep_last=max(0, keep_last),
+        keep_daily=max(0, keep_daily),
+        keep_weekly=max(0, keep_weekly),
+        keep_monthly=max(0, keep_monthly),
+        keep_yearly=max(0, keep_yearly),
+    )
+    return render(
+        request,
+        "partials/retention_preview.html",
+        {"explanation": explain(policy)},
+    )
+
+
+# ----------------------------------------------------------------------
+# Activity
+# ----------------------------------------------------------------------
+
+
+@router.get("/activity", response_class=HTMLResponse)
+def activity(
+    request: Request,
+    plan_id: int | None = None,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    """Everything that happened, including to backups that no longer exist.
+
+    This page exists because "my backup has disappeared" needs an answer that
+    is not archaeology. Its rows are never deleted, so it can still account
+    for a snapshot whose own record went with it.
+    """
+    rows = events.recent(plan_id=plan_id, limit=500, session=session)
+    return render(
+        request,
+        "activity.html",
+        {
+            "user": user,
+            "events": rows,
+            "plans": session.execute(select(BackupPlan)).scalars().all(),
+            "selected_plan": plan_id,
+            "log_begins": events.earliest_timestamp(session),
+            "flashes": pop_flashes(request),
         },
     )
 

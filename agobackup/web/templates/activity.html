@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Activity — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Activity</h1>
+    <p class="subtitle">
+      What happened, and to what — including backups that no longer exist.
+      Nothing on this page is ever deleted.
+    </p>
+  </div>
+  <div class="actions">
+    <form method="get" action="/activity">
+      <select name="plan_id" onchange="this.form.submit()">
+        <option value="">All plans</option>
+        {% for plan in plans %}
+          <option value="{{ plan.id }}" {{ 'selected' if selected_plan == plan.id }}>{{ plan.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+{% if events %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>When</th><th>Backup</th><th>What happened</th><th>By</th></tr>
+    </thead>
+    <tbody>
+    {% for event in events %}
+      <tr>
+        <td style="white-space:nowrap">{{ event.ts.strftime('%d %b %Y %H:%M') }}</td>
+        <td>
+          {% if event.snapshot_id %}
+            <a href="/snapshots/{{ event.snapshot_id }}">{{ event.snapshot_label }}</a>
+          {% else %}
+            <span class="hint">—</span>
+          {% endif %}
+          <div class="hint">{{ event.plan_name or 'plan removed' }}</div>
+        </td>
+        <td>
+          <span class="badge {{ 'failed' if event.kind.value == 'snapshot.deleted' else 'muted' }}">
+            {{ event.kind.value.split('.')[1].replace('_', ' ') }}
+          </span>
+          {{ event.summary }}
+          {% if event.snapshot_key %}
+            <div class="hint truncate" title="{{ event.snapshot_key }}">{{ event.snapshot_key }}</div>
+          {% endif %}
+          {% if event.detail %}<div class="hint">{{ event.detail }}</div>{% endif %}
+        </td>
+        <td style="white-space:nowrap">{{ event.actor }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">
+  Nothing recorded yet. Run a backup and it will show up here.
+</div>
+{% endif %}
+
+{% if log_begins %}
+  <p class="footer-note">
+    This log begins {{ log_begins.strftime('%d %b %Y %H:%M') }}. Anything that
+    happened before then was not recorded — earlier versions of agobackup kept
+    no history that survived a backup being deleted.
+  </p>
+{% endif %}
+{% endblock %}

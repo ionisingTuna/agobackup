@@ -21,7 +21,13 @@ from datetime import datetime
 
 @dataclass(frozen=True, slots=True)
 class RetentionPolicy:
-    keep_last: int = 0
+    #: Defaults to 3 rather than 0 on purpose. With ``keep_last`` at zero,
+    #: recency counts for nothing: two backups on the same calendar day both
+    #: land in one daily bucket and the older one is deleted the moment the
+    #: newer finishes. That is correct GFS behaviour and a nasty surprise —
+    #: somebody runs a backup by hand before making a change, the nightly
+    #: schedule fires, and the backup they took deliberately is gone.
+    keep_last: int = 3
     keep_daily: int = 7
     keep_weekly: int = 4
     keep_monthly: int = 12
@@ -61,19 +67,19 @@ class RetentionPolicy:
 RETENTION_PRESETS: dict[str, tuple[str, RetentionPolicy]] = {
     "week": (
         "About a week",
-        RetentionPolicy(keep_daily=7, keep_weekly=0, keep_monthly=0, keep_yearly=0),
+        RetentionPolicy(keep_last=3, keep_daily=7, keep_weekly=0, keep_monthly=0, keep_yearly=0),
     ),
     "month": (
         "About a month",
-        RetentionPolicy(keep_daily=7, keep_weekly=4, keep_monthly=0, keep_yearly=0),
+        RetentionPolicy(keep_last=3, keep_daily=7, keep_weekly=4, keep_monthly=0, keep_yearly=0),
     ),
     "year": (
         "About a year (recommended)",
-        RetentionPolicy(keep_daily=7, keep_weekly=4, keep_monthly=12, keep_yearly=0),
+        RetentionPolicy(keep_last=3, keep_daily=7, keep_weekly=4, keep_monthly=12, keep_yearly=0),
     ),
     "years": (
         "Several years",
-        RetentionPolicy(keep_daily=7, keep_weekly=4, keep_monthly=12, keep_yearly=5),
+        RetentionPolicy(keep_last=3, keep_daily=7, keep_weekly=4, keep_monthly=12, keep_yearly=5),
     ),
     "forever": (
         "Keep every backup forever",
@@ -93,6 +99,83 @@ def preset_for(policy: RetentionPolicy) -> str:
 def policy_for_preset(name: str) -> RetentionPolicy | None:
     entry = RETENTION_PRESETS.get(name)
     return entry[1] if entry else None
+
+
+#: Bucket names, finest period first. Order matters: it decides which rule
+#: gets blamed when a snapshot is pruned, and "a newer backup the same day"
+#: is a more useful explanation than "a newer backup the same year".
+PERIODS = ("daily", "weekly", "monthly", "yearly")
+
+_PERIOD_NOUN = {"daily": "day", "weekly": "week", "monthly": "month", "yearly": "year"}
+_PERIOD_PLURAL = {"daily": "days", "weekly": "weeks", "monthly": "months", "yearly": "years"}
+
+
+@dataclass(frozen=True, slots=True)
+class Explanation:
+    """What a policy means, in sentences rather than bucket arithmetic."""
+
+    lines: list[str]
+    warning: str | None = None
+
+
+def explain(policy: RetentionPolicy) -> Explanation:
+    """Describe a policy the way it will actually behave.
+
+    Written for somebody who has never heard of grandfather-father-son and
+    should not have to. The warning is the important half: the surprising
+    part of calendar buckets is not what they keep, it's that a second backup
+    inside one bucket silently displaces the first.
+    """
+    if policy.keeps_nothing:
+        return Explanation(
+            lines=["Every backup is kept. Nothing is ever deleted automatically."],
+            warning=(
+                "Nothing is ever removed, so the space these backups use will keep "
+                "growing. Fine to start with — worth revisiting once you know how "
+                "big a backup of your organization is."
+            ),
+        )
+
+    limits = {
+        "daily": policy.keep_daily,
+        "weekly": policy.keep_weekly,
+        "monthly": policy.keep_monthly,
+        "yearly": policy.keep_yearly,
+    }
+
+    lines: list[str] = []
+    if policy.keep_last == 1:
+        lines.append("The most recent backup is always kept, however old it is.")
+    elif policy.keep_last > 1:
+        lines.append(
+            f"The {policy.keep_last} most recent backups are always kept, "
+            "however old they are."
+        )
+
+    for name in PERIODS:
+        count = limits[name]
+        if count <= 0:
+            continue
+        if count == 1:
+            lines.append(f"One backup from the current {_PERIOD_NOUN[name]}.")
+        else:
+            lines.append(
+                f"One backup from each of the last {count} {_PERIOD_PLURAL[name]}."
+            )
+
+    lines.append("The newest backup is never deleted, whatever else is set here.")
+
+    warning = None
+    finest = next((name for name in PERIODS if limits[name] > 0), None)
+    if finest is not None and policy.keep_last < 2:
+        noun = _PERIOD_NOUN[finest]
+        warning = (
+            f"Only one backup per {noun} is kept, so running a second backup in the "
+            f"same {noun} replaces the first — a backup you take by hand before "
+            f"making a change would be deleted by that {noun}'s scheduled run. "
+            "Set “Most recent” to 2 or more to stop that happening."
+        )
+    return Explanation(lines=lines, warning=warning)
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +233,8 @@ def plan_retention(
         "monthly": policy.keep_monthly,
         "yearly": policy.keep_yearly,
     }
-    seen: dict[str, list[tuple]] = {name: [] for name in limits}
+    #: bucket key -> the snapshot already holding that slot.
+    claimed: dict[str, dict[tuple, SnapshotRef]] = {name: {} for name in limits}
 
     keep: list[SnapshotRef] = []
     prune: list[SnapshotRef] = []
@@ -158,6 +242,10 @@ def plan_retention(
 
     for index, snapshot in enumerate(ordered):
         matched: list[str] = []
+        #: Rules that rejected this snapshot, and why — kept so a deletion
+        #: can explain itself rather than reporting a bare count.
+        displaced_by: list[tuple[str, SnapshotRef]] = []
+        exhausted: list[str] = []
 
         if index == 0:
             matched.append("latest")
@@ -165,15 +253,19 @@ def plan_retention(
             matched.append("last")
 
         keys = _bucket_keys(snapshot.timestamp)
-        for name, limit in limits.items():
+        for name in PERIODS:
+            limit = limits[name]
             if limit <= 0:
                 continue
             bucket = keys[name]
-            if bucket in seen[name]:
+            holder = claimed[name].get(bucket)
+            if holder is not None:
+                displaced_by.append((name, holder))
                 continue
-            if len(seen[name]) >= limit:
+            if len(claimed[name]) >= limit:
+                exhausted.append(name)
                 continue
-            seen[name].append(bucket)
+            claimed[name][bucket] = snapshot
             matched.append(name)
 
         if matched:
@@ -181,6 +273,33 @@ def plan_retention(
             reasons[snapshot.id] = ", ".join(matched)
         else:
             prune.append(snapshot)
-            reasons[snapshot.id] = "no rule matched"
+            reasons[snapshot.id] = _prune_reason(displaced_by, exhausted, limits)
 
     return RetentionPlan(keep=keep, prune=prune, reasons=reasons)
+
+
+def _prune_reason(
+    displaced_by: list[tuple[str, SnapshotRef]],
+    exhausted: list[str],
+    limits: dict[str, int],
+) -> str:
+    """Why this snapshot is going, in words somebody can act on.
+
+    "Retention removed 1 old backup" is not an explanation; it's the reason
+    people conclude a backup tool ate their data. The finest period wins,
+    because "a newer backup from the same day" is the case that actually
+    surprises people.
+    """
+    if displaced_by:
+        # Built in PERIODS order, so the first entry is the finest period.
+        name, holder = displaced_by[0]
+        noun = _PERIOD_NOUN[name]
+        return (
+            f"a newer backup from the same {noun} "
+            f"({holder.timestamp:%d %b %Y %H:%M}) is being kept instead, and only "
+            f"one backup per {noun} is kept"
+        )
+    for name in PERIODS:
+        if name in exhausted:
+            return f"it is older than the {limits[name]} {_PERIOD_PLURAL[name]} being kept"
+    return "no retention rule keeps it"

@@ -5,7 +5,11 @@
 <div class="page-header">
   <div>
     <h1>Snapshots</h1>
-    <p class="subtitle">Every backup run, and what it captured.</p>
+    <p class="subtitle">
+      Every backup run, and what it captured. Missing one?
+      <a href="/activity{{ '?plan_id=' ~ selected_plan if selected_plan else '' }}">The activity
+      log</a> records deletions, including automatic ones.
+    </p>
   </div>
   <div class="actions">
     {% if unsuccessful_count %}

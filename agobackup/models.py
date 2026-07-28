@@ -85,6 +85,17 @@ class ItemStatus(str, enum.Enum):
     FAILED = "failed"
 
 
+class EventKind(str, enum.Enum):
+    """Things worth being able to look up long after they happened."""
+
+    SNAPSHOT_STARTED = "snapshot.started"
+    SNAPSHOT_FINISHED = "snapshot.finished"
+    SNAPSHOT_DELETED = "snapshot.deleted"
+    PLAN_DELETED = "plan.deleted"
+    ORGANIZATION_DELETED = "organization.deleted"
+    RESTORE_FINISHED = "restore.finished"
+
+
 class User(Base):
     """A login for the web UI."""
 
@@ -226,7 +237,9 @@ class BackupPlan(Base):
     timezone_name: Mapped[str] = mapped_column(String(100), default="UTC")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    keep_last: Mapped[int] = mapped_column(Integer, default=0)
+    #: Three, not zero: with zero, two backups on the same calendar day share
+    #: one daily slot and the older is deleted the moment the newer finishes.
+    keep_last: Mapped[int] = mapped_column(Integer, default=3)
     keep_daily: Mapped[int] = mapped_column(Integer, default=7)
     keep_weekly: Mapped[int] = mapped_column(Integer, default=4)
     keep_monthly: Mapped[int] = mapped_column(Integer, default=12)
@@ -390,6 +403,44 @@ class RestoreJob(Base):
     @property
     def log_lines(self) -> list[str]:
         return [line for line in (self.log or "").splitlines() if line.strip()]
+
+
+class Event(Base):
+    """A durable record of something happening, kept after the thing is gone.
+
+    Every other table here cascades: delete a snapshot and its log, its items
+    and its restore history go with it, which means the moment somebody asks
+    "where did my backup go?" the only records that could answer have already
+    been destroyed. For a backup tool that is the wrong way round.
+
+    So this table has **no foreign keys on purpose**. Ids are stored as plain
+    integers and the human-readable labels are copied in rather than joined
+    to, so a row still reads correctly when the snapshot, the plan and even
+    the organization it describes have all been deleted. Nothing cascades
+    into it, and nothing should ever be added that does.
+    """
+
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    kind: Mapped[EventKind] = mapped_column(Enum(EventKind), index=True)
+
+    #: Deliberately not ForeignKey — see the class docstring.
+    plan_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    plan_name: Mapped[str] = mapped_column(String(200), default="")
+    snapshot_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    #: How the snapshot was shown to people, e.g. "28 Jul 2026 14:18".
+    snapshot_label: Mapped[str] = mapped_column(String(120), default="")
+    #: Where it lived in the repository, so a deleted backup can still be
+    #: hunted for in object storage or in an off-site copy of it.
+    snapshot_key: Mapped[str] = mapped_column(String(500), default="")
+
+    #: Who or what did this: "you", "the schedule", "retention", "cleanup".
+    actor: Mapped[str] = mapped_column(String(60), default="")
+    #: One plain-English line. This is what the Activity page shows.
+    summary: Mapped[str] = mapped_column(Text, default="")
+    detail: Mapped[str | None] = mapped_column(Text)
 
 
 class Setting(Base):
