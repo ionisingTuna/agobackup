@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Restore of {{ job.title }} — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Dry run: ' if job.dry_run }}restore of “{{ job.title }}”</h1>
+    <p class="subtitle">
+      <span class="badge {{ job.status.value }}">{{ job.status.value }}</span>
+      {{ job.started_at.strftime('%d %b %Y %H:%M') }}
+      · from the backup taken {{ job.snapshot.started_at.strftime('%d %b %H:%M') }}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/snapshots/{{ job.snapshot_id }}">Back to the backup</a>
+    {% if job.dry_run and job.status.value == 'success' %}
+      {% if job.mode.value == 'rewire' %}
+        <form class="inline" method="post" action="/restores/{{ job.id }}/rewire"
+              onsubmit="return confirm('Update those items for real? This changes live content in ArcGIS Online.')">
+          <button class="btn primary" type="submit">Do it for real</button>
+        </form>
+      {% else %}
+        <form class="inline" method="post"
+              action="/snapshots/{{ job.snapshot_id }}/items/{{ job.item_id }}/restore"
+              onsubmit="return confirm('Run this restore for real? It will change content in ArcGIS Online.')">
+          <input type="hidden" name="mode" value="{{ job.mode.value }}">
+          <button class="btn primary" type="submit">Do it for real</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if job.dry_run %}
+  <div class="alert warning">
+    This was a dry run. Nothing in ArcGIS Online was changed.
+  </div>
+{% endif %}
+
+{% if job.error %}
+  <div class="alert error">{{ job.error }}</div>
+{% endif %}
+
+{% if job.target_item_id and not job.dry_run %}
+  <div class="alert success">
+    Restored to item <code>{{ job.target_item_id }}</code>.
+  </div>
+{% endif %}
+
+{% if references %}
+<div class="card">
+  <h3>{{ references | length }} item{{ '' if references | length == 1 else 's' }} still point at the original</h3>
+  <p class="hint" style="margin-top:0">
+    ArcGIS Online gave the restored copy a new ID, so these maps and apps are still
+    looking for <code>{{ job.item_id }}</code>. agobackup can update each of them to
+    point at <code>{{ job.target_item_id }}</code> instead — both the item reference
+    and the hard-coded service URL, which web maps store separately.
+  </p>
+  <div class="card" style="padding:0; margin-bottom:1rem">
+    <table>
+      <thead><tr><th>Item</th><th>Type</th><th class="num">References</th></tr></thead>
+      <tbody>
+      {% for hit in references %}
+        <tr>
+          <td>{{ hit.title }}<div class="hint"><code>{{ hit.item_id }}</code></div></td>
+          <td class="hint">{{ hit.item_type }}</td>
+          <td class="num">{{ hit.occurrences }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">
+    Each one is read as it is right now, not as it was backed up — only the
+    reference changes, so any other edits made since the backup are kept.
+  </p>
+  <div class="actions">
+    <form class="inline" method="post" action="/restores/{{ job.id }}/rewire">
+      <input type="hidden" name="dry_run" value="on">
+      <button class="btn" type="submit">Show me what would change</button>
+    </form>
+    <form class="inline" method="post" action="/restores/{{ job.id }}/rewire"
+          onsubmit="return confirm('Update {{ references | length }} item(s) to point at the restored copy? This changes live content in ArcGIS Online.')">
+      <button class="btn primary" type="submit">Point them at the copy</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<h2>What happened</h2>
+<div class="log" id="restore-log"
+     {% if job.status.value == 'running' %}
+     hx-get="/restores/{{ job.id }}/log" hx-trigger="load, every 3s" hx-swap="innerHTML"
+     {% endif %}>
+  {% if job.status.value != 'running' %}
+    {% include "partials/restore_log.html" %}
+  {% endif %}
+</div>
+{% endblock %}

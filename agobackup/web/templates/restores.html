@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Restores — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Restores</h1>
+    <p class="subtitle">Everything that has been put back, and every dry run of it.</p>
+  </div>
+</div>
+
+{% if jobs %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>When</th><th>Item</th><th>What was done</th><th>Result</th><th>Went to</th></tr>
+    </thead>
+    <tbody>
+    {% for job in jobs %}
+      <tr>
+        <td><a href="/restores/{{ job.id }}">{{ job.started_at.strftime('%d %b %Y %H:%M') }}</a></td>
+        <td>
+          {{ job.title }}
+          <div class="hint"><code>{{ job.item_id }}</code></div>
+        </td>
+        <td>
+          {{ job.mode.value.replace('_', ' ') }}
+          {% if job.dry_run %}<span class="badge muted">dry run</span>{% endif %}
+        </td>
+        <td><span class="badge {{ job.status.value }}">{{ job.status.value }}</span></td>
+        <td>{% if job.target_item_id %}<code>{{ job.target_item_id }}</code>{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">
+  <p><strong>Nothing has been restored yet.</strong></p>
+  <p>Open a backup, find the item you want, and choose Restore.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{# Live progress for a run in flight. Polled by htmx. #}
+<div class="actions" style="justify-content: space-between; align-items: flex-start">
+  <div>
+    <strong>{{ snapshot.plan.name }}</strong>
+    <span class="badge {{ snapshot.status.value }}">{{ snapshot.status.value }}</span>
+    <div class="hint">
+      started {{ snapshot.started_at | relative_time }}
+      {%- if snapshot.total_items %}
+        · {{ snapshot.item_count }} of {{ snapshot.total_items }} items
+        {%- if snapshot.failed_count %} · {{ snapshot.failed_count }} failed{% endif %}
+        {%- if snapshot.bytes_written %} · {{ snapshot.bytes_written | human_bytes }}{% endif %}
+      {%- else %}
+        · working out what to back up…
+      {%- endif %}
+    </div>
+  </div>
+  <a class="btn small" href="/snapshots/{{ snapshot.id }}">Watch</a>
+</div>
+
+{% if snapshot.total_items %}
+  <div class="progress" role="progressbar"
+       aria-valuenow="{{ snapshot.percent_complete }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar" style="width: {{ snapshot.percent_complete }}%"></div>
+  </div>
+{% endif %}

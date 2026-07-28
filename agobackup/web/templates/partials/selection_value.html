@@ -1,0 +1,58 @@
+{# The input control for whatever "what to back up" is set to. Swapped in by
+   htmx so the field is always a list of things that really exist. #}
+
+{% if mode.value == 'all' %}
+  <p class="hint" style="margin-top:0.6rem">
+    Every item in the organization will be backed up. Nothing else to choose.
+  </p>
+
+{% else %}
+  <label for="selection_value">{{ prompt }}</label>
+
+  {% if error %}
+    <div class="alert warning" style="margin-bottom:0.5rem">{{ error }}</div>
+    <input type="text" id="selection_value" name="selection_value"
+           value="{{ selected | join(',') }}">
+
+  {% elif not choices %}
+    <div class="alert warning" style="margin-bottom:0.5rem">
+      Nothing found to choose from. You can type a value in instead.
+    </div>
+    <input type="text" id="selection_value" name="selection_value"
+           value="{{ selected | join(',') }}">
+
+  {% elif mode.value == 'items' %}
+    <input type="search" class="picker-filter" placeholder="Type to filter this list…"
+           oninput="filterPicker(this)" autocomplete="off">
+    <select id="selection_value" name="selection_value" multiple size="12" required>
+      {% for choice in choices %}
+        <option value="{{ choice.value }}" {{ 'selected' if choice.value in selected }}>
+          {{ choice.label }}{% if choice.hint %} — {{ choice.hint }}{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+    <span class="hint">
+      Hold Ctrl (⌘ on a Mac) to pick more than one.
+      {{ choices | length }} item{{ '' if choices | length == 1 else 's' }} listed.
+    </span>
+
+  {% else %}
+    <select id="selection_value" name="selection_value" required>
+      <option value="" {{ 'selected' if not selected }} disabled>Choose one…</option>
+      {% for choice in choices %}
+        <option value="{{ choice.value }}" {{ 'selected' if choice.value in selected }}>
+          {{ choice.label }}{% if choice.hint %} — {{ choice.hint }}{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+
+    {% if mode.value == 'folder' %}
+      <span class="hint">
+        ArcGIS Online only lets us see folders belonging to the account agobackup
+        signs in with. To cover someone else’s folder, back up by person instead.
+      </span>
+    {% elif mode.value == 'tag' %}
+      <span class="hint">Tags found on recently updated items in your organization.</span>
+    {% endif %}
+  {% endif %}
+{% endif %}

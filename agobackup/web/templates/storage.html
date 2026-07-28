@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Storage — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Storage</h1>
+    <p class="subtitle">Where snapshots are written. Local disk, or anything speaking S3.</p>
+  </div>
+</div>
+
+{% if targets %}
+<div class="card" style="padding:0">
+  <table>
+    <thead><tr><th>Name</th><th>Kind</th><th>Location</th><th></th></tr></thead>
+    <tbody>
+    {% for target in targets %}
+      <tr>
+        <td><strong>{{ target.name }}</strong></td>
+        <td><span class="badge muted">{{ target.kind.value }}</span></td>
+        <td class="truncate">
+          <code>
+          {%- if target.kind.value == 'local' -%}
+            {{ target.config.get('path', '') }}
+          {%- else -%}
+            {{ target.config.get('endpoint_url') or 's3://' }}{{ target.config.get('bucket', '') }}/{{ target.config.get('prefix', '') }}
+          {%- endif -%}
+          </code>
+          {% if target.last_error %}<div class="hint error">{{ target.last_error }}</div>{% endif %}
+        </td>
+        <td class="num">
+          <div class="actions" style="justify-content:flex-end">
+            <button class="btn small" hx-post="/storage/{{ target.id }}/test"
+                    hx-target="#storage-result-{{ target.id }}" hx-swap="innerHTML">Test</button>
+            <form class="inline" method="post" action="/storage/{{ target.id }}/delete">
+              <button class="btn small danger" type="submit">Remove</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <tr><td colspan="4" style="padding:0"><div id="storage-result-{{ target.id }}"></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Add storage</h2>
+<div class="card">
+  <form method="post" action="/storage">
+    <div class="field-row">
+      <div class="field">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" placeholder="NAS archive" required>
+      </div>
+      <div class="field">
+        <label for="kind">Kind</label>
+        <select id="kind" name="kind"
+                onchange="document.getElementById('local-fields').hidden = this.value !== 'local';
+                          document.getElementById('s3-fields').hidden = this.value !== 's3';">
+          <option value="local">Local directory</option>
+          <option value="s3">S3-compatible</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="local-fields">
+      <div class="field">
+        <label for="path">Path</label>
+        <input type="text" id="path" name="path" placeholder="/backups">
+        <span class="hint">Inside the container. Mount a real disk or network share here.</span>
+      </div>
+    </div>
+
+    <div id="s3-fields" hidden>
+      <div class="field-row">
+        <div class="field">
+          <label for="bucket">Bucket</label>
+          <input type="text" id="bucket" name="bucket">
+        </div>
+        <div class="field">
+          <label for="prefix">Prefix</label>
+          <input type="text" id="prefix" name="prefix" placeholder="agobackup">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="endpoint_url">Endpoint URL</label>
+          <input type="text" id="endpoint_url" name="endpoint_url" placeholder="https://s3.us-west-002.backblazeb2.com">
+          <span class="hint">Leave blank for AWS. Set it for MinIO, Backblaze B2, R2 or Wasabi.</span>
+        </div>
+        <div class="field">
+          <label for="region_name">Region</label>
+          <input type="text" id="region_name" name="region_name" placeholder="us-east-1">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="access_key_id">Access key ID</label>
+          <input type="text" id="access_key_id" name="access_key_id" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="secret_access_key">Secret access key</label>
+          <input type="password" id="secret_access_key" name="secret_access_key" autocomplete="new-password">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn primary" type="submit">Add storage target</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Two copies beat one</h3>
+  <p class="hint">
+    ArcGIS Online is copy #1. A local target gives you copy #2 and an
+    S3 target gives you copy #3 offsite — that’s the 3-2-1 rule, and it is the
+    difference between surviving a bad edit and surviving a lost account. Point
+    two plans at the same content with different storage targets to get both.
+  </p>
+</div>
+{% endblock %}

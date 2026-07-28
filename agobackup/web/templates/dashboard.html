@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="subtitle">Backup status for your ArcGIS Online content.</p>
+  </div>
+  <a class="btn primary" href="/plans/new">New backup plan</a>
+</div>
+
+{% for warning in warnings %}
+  <div class="alert warning">{{ warning }}</div>
+{% endfor %}
+
+<div class="grid cols-3">
+  <div class="card stat">
+    <div class="value">{{ plans | length }}</div>
+    <div class="label">Backup plan{{ '' if plans | length == 1 else 's' }}</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ snapshot_count }}</div>
+    <div class="label">Snapshots retained</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ total_bytes | human_bytes }}</div>
+    <div class="label">Data captured</div>
+  </div>
+</div>
+
+{% if running %}
+<h2>Running now</h2>
+{% for snapshot in running %}
+  <div class="card" hx-get="/snapshots/{{ snapshot.id }}/progress"
+       hx-trigger="every 5s" hx-swap="innerHTML">
+    {% include "partials/progress.html" %}
+  </div>
+{% endfor %}
+{% endif %}
+
+<h2>Plans</h2>
+{% if plans %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr>
+        <th>Plan</th><th>Organization</th><th>Schedule</th><th>Next run</th>
+        <th>Last result</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for plan in plans %}
+      {% set last = plan.snapshots[0] if plan.snapshots else None %}
+      <tr>
+        <td><a href="/plans/{{ plan.id }}">{{ plan.name }}</a>
+          {% if not plan.enabled %}<span class="badge muted">disabled</span>{% endif %}
+        </td>
+        <td>{{ plan.organization.name }}</td>
+        <td>{{ plan.schedule_cron | schedule_text }}</td>
+        <td>
+          {% if next_runs.get(plan.id) %}
+            {{ next_runs[plan.id].strftime('%d %b %H:%M') }}
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if last %}
+            <span class="badge {{ last.status.value }}">{{ last.status.value }}</span>
+            <span class="hint" style="display:inline">{{ last.started_at | relative_time }}</span>
+          {% else %}
+            <span class="badge muted">never run</span>
+          {% endif %}
+        </td>
+        <td class="num">
+          <form class="inline" method="post" action="/plans/{{ plan.id }}/run">
+            <button class="btn small" type="submit">Run now</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">
+  <p><strong>No backup plans yet.</strong></p>
+  <p>Connect an ArcGIS Online organization, then create a plan telling
+     agobackup what to copy and how often.</p>
+  <p class="actions" style="justify-content:center">
+    <a class="btn primary" href="/organizations">Connect an organization</a>
+  </p>
+</div>
+{% endif %}
+
+<h2>Recent snapshots</h2>
+{% if recent %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>Started</th><th>Plan</th><th>Status</th><th class="num">Items</th>
+          <th class="num">Size</th><th class="num">Duration</th><th>Verified</th></tr>
+    </thead>
+    <tbody>
+    {% for snapshot in recent %}
+      <tr>
+        <td><a href="/snapshots/{{ snapshot.id }}">{{ snapshot.started_at.strftime('%d %b %H:%M') }}</a></td>
+        <td>{{ snapshot.plan.name }}</td>
+        <td><span class="badge {{ snapshot.status.value }}">{{ snapshot.status.value }}</span></td>
+        <td class="num">{{ snapshot.item_count }}</td>
+        <td class="num">{{ snapshot.bytes_written | human_bytes }}</td>
+        <td class="num">{{ snapshot.duration_seconds | human_duration }}</td>
+        <td>
+          {% if snapshot.verify_ok is none %}<span class="hint">—</span>
+          {% elif snapshot.verify_ok %}<span class="badge ok">passed</span>
+          {% else %}<span class="badge failed">failed</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">No snapshots yet.</div>
+{% endif %}
+
+<p class="footer-note">
+  ArcGIS Online keeps deleted content for 14 days at most, and only if the
+  recycle bin is switched on. Everything else is on you.
+</p>
+{% endblock %}

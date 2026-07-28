@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Organizations — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Organizations</h1>
+    <p class="subtitle">ArcGIS Online or Enterprise portals agobackup can read.</p>
+  </div>
+</div>
+
+{% if organizations %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Portal</th><th>Account</th><th>Last checked</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for org in organizations %}
+      <tr>
+        <td>
+          <strong>{{ org.name }}</strong>
+          {% if org.org_name %}<div class="hint">{{ org.org_name }}</div>{% endif %}
+        </td>
+        <td class="truncate"><code>{{ org.portal_url }}</code></td>
+        <td>
+          {{ org.username }}
+          {% if org.last_verified_at %}
+            {% if org.is_admin_account %}
+              <span class="badge ok">admin</span>
+            {% else %}
+              <span class="badge partial">non-admin</span>
+            {% endif %}
+            {% if org.portal_kind.value == 'enterprise' %}
+              <div class="hint">
+                ArcGIS Enterprise · {{ org.effective_concurrency }} item at a time,
+                {{ org.effective_interval_ms }} ms between requests
+              </div>
+            {% endif %}
+          {% endif %}
+        </td>
+        <td>
+          {{ org.last_verified_at | relative_time }}
+          {% if org.last_error %}<div class="hint error">{{ org.last_error }}</div>{% endif %}
+        </td>
+        <td class="num">
+          <div class="actions" style="justify-content:flex-end">
+            <button class="btn small" hx-post="/organizations/{{ org.id }}/test"
+                    hx-target="#result-{{ org.id }}" hx-swap="innerHTML">Test</button>
+            <form class="inline" method="post" action="/organizations/{{ org.id }}/delete"
+                  onsubmit="return confirm('Remove {{ org.name }} and its backup plans? Snapshots already in storage are kept.')">
+              <button class="btn small danger" type="submit">Remove</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <tr><td colspan="5" style="padding:0"><div id="result-{{ org.id }}"></div></td></tr>
+      <tr>
+        <td colspan="5" style="padding:0 0.6rem 0.6rem">
+          <details class="advanced" style="border:0; margin:0; padding:0">
+            <summary>How hard to push this portal</summary>
+            <form method="post" action="/organizations/{{ org.id }}/pacing" class="field-row"
+                  style="margin-top:0.6rem">
+              <div class="field">
+                <label for="interval-{{ org.id }}">Milliseconds between requests</label>
+                <input type="number" min="0" max="60000" id="interval-{{ org.id }}"
+                       name="request_interval_ms" value="{{ org.request_interval_ms }}">
+                <span class="hint">0 uses the default for this portal type
+                  ({{ org.effective_interval_ms }} ms).</span>
+              </div>
+              <div class="field">
+                <label for="concurrency-{{ org.id }}">Items at a time</label>
+                <input type="number" min="0" max="8" id="concurrency-{{ org.id }}"
+                       name="max_concurrent_items" value="{{ org.max_concurrent_items }}">
+                <span class="hint">0 uses the default ({{ org.effective_concurrency }}).</span>
+              </div>
+              <div class="field" style="align-self:end">
+                <button class="btn small" type="submit">Save pacing</button>
+              </div>
+            </form>
+            <p class="hint">
+              Raise these only if you know the portal can take it. Backups are
+              deliberately slower than they could be: a backup that finishes an hour
+              sooner is no consolation if it took the server down with it.
+            </p>
+          </details>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Connect an organization</h2>
+<div class="card">
+  <form method="post" action="/organizations">
+    <div class="field-row">
+      <div class="field">
+        <label for="name">Display name</label>
+        <input type="text" id="name" name="name" placeholder="City of Example" required>
+      </div>
+      <div class="field">
+        <label for="portal_url">Portal URL</label>
+        <input type="text" id="portal_url" name="portal_url" value="https://www.arcgis.com" required>
+        <span class="hint">Use your org URL (https://yourorg.maps.arcgis.com) or an Enterprise portal.</span>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required>
+      </div>
+    </div>
+    <button class="btn primary" type="submit">Add organization</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>About the account you use here</h3>
+  <p class="hint">
+    ArcGIS Online restricts the portal export operation to an item’s owner or a
+    member of the <strong>default administrator role</strong>. Custom roles with
+    admin-looking privileges are refused, and API keys cannot hold admin
+    privileges at all — which is why this tool asks for a username and password
+    rather than a token. Create a dedicated service account, give it the default
+    administrator role, and note that accounts using SAML/enterprise logins or
+    enforced MFA cannot sign in unattended.
+  </p>
+  <p class="hint">
+    Credentials are encrypted at rest with <code>AGOBACKUP_SECRET_KEY</code>.
+    Changing that key makes existing stored credentials unreadable.
+  </p>
+</div>
+{% endblock %}

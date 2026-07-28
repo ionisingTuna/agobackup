@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Plans — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Backup plans</h1>
+    <p class="subtitle">What gets copied, on what schedule, and how long it’s kept.</p>
+  </div>
+  <a class="btn primary" href="/plans/new">New plan</a>
+</div>
+
+{% if plans %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>Plan</th><th>Selection</th><th>Storage</th><th>Schedule</th>
+          <th>Next run</th><th>Retention</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for plan in plans %}
+      <tr>
+        <td>
+          <a href="/plans/{{ plan.id }}">{{ plan.name }}</a>
+          {% if not plan.enabled %}<span class="badge muted">disabled</span>{% endif %}
+          <div class="hint">{{ plan.organization.name }}</div>
+        </td>
+        <td>
+          {{ selection_labels[plan.selection_mode] }}
+          {% if plan.selection_value %}
+            <div class="hint truncate">{{ plan.selection_value }}</div>
+          {% endif %}
+        </td>
+        <td>{{ plan.storage_target.name }}</td>
+        <td>{{ plan.schedule_cron | schedule_text }}
+          <div class="hint">{{ plan.timezone_name }}</div>
+        </td>
+        <td>{% if next_runs.get(plan.id) %}{{ next_runs[plan.id].strftime('%d %b %H:%M') }}{% else %}—{% endif %}</td>
+        <td class="hint">{{ plan | retention_text }}</td>
+        <td class="num">
+          <form class="inline" method="post" action="/plans/{{ plan.id }}/run">
+            <button class="btn small" type="submit">Run now</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">
+  <p><strong>No plans yet.</strong></p>
+  <p><a class="btn primary" href="/plans/new">Create your first backup plan</a></p>
+</div>
+{% endif %}
+{% endblock %}

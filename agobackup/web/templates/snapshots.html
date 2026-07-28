@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Snapshots — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Snapshots</h1>
+    <p class="subtitle">Every backup run, and what it captured.</p>
+  </div>
+  <div class="actions">
+    {% if unsuccessful_count %}
+      <form class="inline" method="post" action="/snapshots/cleanup"
+            onsubmit="return confirm('Delete {{ unsuccessful_count }} failed or cancelled backup{{ '' if unsuccessful_count == 1 else 's' }}, including their saved files? Successful backups are kept. This cannot be undone.')">
+        {% if selected_plan %}<input type="hidden" name="plan_id" value="{{ selected_plan }}">{% endif %}
+        <button class="btn danger" type="submit">
+          Delete {{ unsuccessful_count }} failed backup{{ '' if unsuccessful_count == 1 else 's' }}
+        </button>
+      </form>
+    {% endif %}
+    <form method="get" action="/snapshots">
+      <select name="plan_id" onchange="this.form.submit()">
+        <option value="">All plans</option>
+        {% for plan in plans %}
+          <option value="{{ plan.id }}" {{ 'selected' if selected_plan == plan.id }}>{{ plan.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+{% if snapshots %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>Started</th><th>Plan</th><th>Status</th><th class="num">Items</th>
+          <th class="num">Failed</th><th class="num">Written</th><th class="num">Reused</th>
+          <th class="num">Duration</th><th>Verified</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for snapshot in snapshots %}
+      <tr>
+        <td><a href="/snapshots/{{ snapshot.id }}">{{ snapshot.started_at.strftime('%d %b %Y %H:%M') }}</a>
+          <div class="hint">{{ snapshot.trigger }}</div>
+        </td>
+        <td>{{ snapshot.plan.name }}</td>
+        <td><span class="badge {{ snapshot.status.value }}">{{ snapshot.status.value }}</span></td>
+        <td class="num">{{ snapshot.item_count }}</td>
+        <td class="num">{{ snapshot.failed_count or '—' }}</td>
+        <td class="num">{{ snapshot.bytes_written | human_bytes }}</td>
+        <td class="num">{{ snapshot.bytes_reused | human_bytes }}</td>
+        <td class="num">{{ snapshot.duration_seconds | human_duration }}</td>
+        <td>
+          {% if snapshot.verify_ok is none %}<span class="hint">—</span>
+          {% elif snapshot.verify_ok %}<span class="badge ok">passed</span>
+          {% else %}<span class="badge failed">failed</span>{% endif %}
+        </td>
+        <td class="num">
+          {% if snapshot.status.value != 'running' %}
+            <form class="inline" method="post" action="/snapshots/{{ snapshot.id }}/delete"
+                  onsubmit="return confirm('Delete this backup and its saved files? This cannot be undone.')">
+              <button class="btn small danger" type="submit">Delete</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">No snapshots yet. Run a plan to create one.</div>
+{% endif %}
+{% endblock %}

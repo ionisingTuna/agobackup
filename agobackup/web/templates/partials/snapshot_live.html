@@ -1,0 +1,84 @@
+{% if snapshot.status.value == 'running' %}
+  <div class="card">
+    {% include "partials/progress.html" %}
+  </div>
+{% endif %}
+
+<div class="grid cols-3">
+  <div class="card stat">
+    <div class="value">
+      {{ snapshot.item_count }}{% if snapshot.total_items and snapshot.status.value == 'running' %}<span class="hint" style="display:inline"> / {{ snapshot.total_items }}</span>{% endif %}
+    </div>
+    <div class="label">Items captured</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ snapshot.bytes_written | human_bytes }}</div>
+    <div class="label">Written{% if snapshot.bytes_reused %} · {{ snapshot.bytes_reused | human_bytes }} reused{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ snapshot.duration_seconds | human_duration }}</div>
+    <div class="label">Duration</div>
+  </div>
+</div>
+
+<h2>Run log</h2>
+<div class="log" id="log">
+  {% if true %}
+    {% for line in snapshot.logs %}
+      <div class="line">
+        <span class="ts">{{ line.ts.strftime('%H:%M:%S') }}</span>
+        <span class="lvl {{ line.level }}">{{ line.level }}</span>
+        <span class="msg">{{ line.message }}</span>
+      </div>
+    {% else %}
+      <div class="hint">No log lines recorded.</div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<h2>Items</h2>
+{% if items %}
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr><th>Title</th><th>Type</th><th>Owner</th><th>Status</th>
+          <th class="num">Features</th><th class="num">Size</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <td>
+          <a href="/items/{{ item.item_id }}/history" class="truncate" style="display:inline-block"
+             title="See every backup of this item and what changed">{{ item.title or item.item_id }}</a>
+          <div class="hint"><code>{{ item.item_id }}</code></div>
+          {% if item.error %}<div class="hint error">{{ item.error }}</div>{% endif %}
+        </td>
+        <td class="hint">{{ item.item_type }}</td>
+        <td class="hint">{{ item.owner }}</td>
+        <td>
+          <span class="badge {{ item.status.value }}">{{ item.status.value }}</span>
+          <div class="hint">{{ item.method | method_label }}</div>
+        </td>
+        <td class="num">{{ item.feature_count if item.feature_count is not none else '—' }}</td>
+        <td class="num">{{ item.data_bytes | human_bytes }}</td>
+        <td class="num">
+          <div class="actions" style="justify-content:flex-end">
+            {% if item.data_key %}
+              <a class="btn small"
+                 href="/snapshots/{{ snapshot.id }}/items/{{ item.item_id }}/download?which=data">Download</a>
+            {% endif %}
+            {% if item.status.value != 'failed' %}
+              <a class="btn small primary"
+                 href="/snapshots/{{ snapshot.id }}/items/{{ item.item_id }}/restore">Restore</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">No item records for this snapshot.</div>
+{% endif %}
+

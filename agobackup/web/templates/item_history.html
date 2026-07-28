@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}History of {{ title }} — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="subtitle">
+      <code>{{ item_id }}</code> ·
+      captured {{ entries | length }} time{{ '' if entries | length == 1 else 's' }}{% if changed_count %},
+      changed on {{ changed_count }} of them{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if entries | length < 2 %}
+  <div class="alert warning">
+    Only one backup contains this item so far, so there's nothing to compare
+    against yet. Comparisons appear once it has been backed up more than once.
+  </div>
+{% endif %}
+
+<form method="get" action="/items/{{ item_id }}/compare">
+<div class="card" style="padding:0">
+  <table>
+    <thead>
+      <tr>
+        <th>Backed up</th><th>Plan</th><th>Configuration</th>
+        <th class="num">Features</th><th class="num">Data</th>
+        <th class="num">Compare</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for entry in entries %}
+      <tr>
+        <td>
+          <a href="/snapshots/{{ entry.snapshot_id }}">{{ entry.captured_at.strftime('%d %b %Y %H:%M') }}</a>
+          <div class="hint">{{ entry.captured_at | relative_time }}</div>
+        </td>
+        <td class="hint">{{ entry.plan_name }}</td>
+        <td>
+          {% if entry.first_seen %}
+            <span class="badge muted">first captured</span>
+          {% elif entry.definition_changed %}
+            <span class="badge partial">changed</span>
+          {% else %}
+            <span class="hint">unchanged</span>
+          {% endif %}
+        </td>
+        <td class="num">{{ entry.feature_count if entry.feature_count is not none else '—' }}</td>
+        <td class="num">{{ entry.data_bytes | human_bytes }}</td>
+        <td class="num">
+          {% if entries | length > 1 %}
+            <input type="checkbox" name="pick" value="{{ entry.snapshot_id }}"
+                   onclick="limitPicks(this)">
+          {% endif %}
+        </td>
+        <td class="num">
+          <a class="btn small"
+             href="/snapshots/{{ entry.snapshot_id }}/items/{{ item_id }}/restore">Restore this one</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if entries | length > 1 %}
+  <div class="actions">
+    <input type="hidden" name="older" id="older">
+    <input type="hidden" name="newer" id="newer">
+    <button class="btn primary" type="submit" id="compare-btn" disabled>Compare the two ticked versions</button>
+    <span class="hint" id="compare-hint">Tick two backups above to see exactly what changed between them.</span>
+  </div>
+{% endif %}
+</form>
+
+<script>
+  function limitPicks(clicked) {
+    const boxes = [...document.querySelectorAll('input[name="pick"]')];
+    const checked = boxes.filter(b => b.checked);
+    if (checked.length > 2) { clicked.checked = false; return; }
+    // Rows are newest-first, so the later one in the list is the older backup.
+    const ordered = boxes.filter(b => b.checked);
+    document.getElementById('newer').value = ordered[0] ? ordered[0].value : '';
+    document.getElementById('older').value = ordered[1] ? ordered[1].value : '';
+    const ready = ordered.length === 2;
+    document.getElementById('compare-btn').disabled = !ready;
+    document.getElementById('compare-hint').textContent = ready
+      ? 'Ready to compare.'
+      : 'Tick two backups above to see exactly what changed between them.';
+  }
+</script>
+
+<div class="card">
+  <h3>Why this exists</h3>
+  <p class="hint">
+    ArcGIS Online keeps no version history of a web map, dashboard or app. If
+    somebody removes a layer or breaks a popup, there is nothing built in that
+    tells you what it looked like before. Every backup here captures the whole
+    configuration — they're small — so this history comes for free, and any
+    version can be put back from the Restore button.
+  </p>
+</div>
+{% endblock %}

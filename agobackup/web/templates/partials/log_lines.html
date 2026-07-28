@@ -1,0 +1,9 @@
+{% for line in lines %}
+  <div class="line">
+    <span class="ts">{{ line.ts.strftime('%H:%M:%S') }}</span>
+    <span class="lvl {{ line.level }}">{{ line.level }}</span>
+    <span class="msg">{{ line.message }}</span>
+  </div>
+{% else %}
+  <div class="hint">Waiting for the run to report…</div>
+{% endfor %}

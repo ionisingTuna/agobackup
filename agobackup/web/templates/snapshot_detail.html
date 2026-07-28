@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Snapshot {{ snapshot.id }} — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ snapshot.plan.name }}</h1>
+    <p class="subtitle">
+      <span class="badge {{ snapshot.status.value }}">{{ snapshot.status.value }}</span>
+      started {{ snapshot.started_at.strftime('%d %b %Y %H:%M') }} ·
+      <code>{{ snapshot.key_prefix }}</code>
+    </p>
+  </div>
+  <div class="actions">
+    {% if snapshot.status.value == 'running' %}
+      <form class="inline" method="post" action="/snapshots/{{ snapshot.id }}/cancel">
+        <button class="btn danger" type="submit">Cancel run</button>
+      </form>
+    {% else %}
+      <form class="inline" method="post" action="/snapshots/{{ snapshot.id }}/verify">
+        <button class="btn" type="submit">Check this backup is intact</button>
+      </form>
+      <form class="inline" method="post" action="/snapshots/{{ snapshot.id }}/delete"
+            onsubmit="return confirm('Delete this backup and its saved files? This cannot be undone.')">
+        <button class="btn danger" type="submit">Delete this backup</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if snapshot.error %}
+  <div class="alert error">{{ snapshot.error }}</div>
+{% endif %}
+
+<div id="live"
+     {% if snapshot.status.value == 'running' %}
+     hx-get="/snapshots/{{ snapshot.id }}/live"
+     hx-trigger="every 3s"
+     hx-swap="innerHTML"
+     {% endif %}>
+  {% include "partials/snapshot_live.html" %}
+</div>
+
+<div class="card">
+  <h3>This backup is complete on its own</h3>
+  <p class="hint">
+    Restoring from it gives you everything exactly as it was at
+    {{ snapshot.started_at.strftime('%H:%M on %d %B %Y') }}. There is no chain to
+    follow and no “last full backup” to find first — unlike a database backup, you
+    never have to apply a series of differentials to get back to a usable state.
+  </p>
+  <p class="hint">
+    Layers that hadn't been edited since the previous backup aren't downloaded
+    again, but they are still <em>present</em> in this one. On local storage the
+    copy is a hard link, so it costs no extra disk while remaining a real file.
+    Deleting an older backup can never hollow this one out.
+  </p>
+</div>
+
+<div class="card">
+  <h3>Restoring from this backup</h3>
+  <p class="hint">
+    <strong>Download</strong> hands you the file and gets out of the way — the data is
+    an ordinary File Geodatabase zip, readable by ArcGIS Pro, <code>ogr2ogr</code>, or
+    anything else. <strong>Restore</strong> puts it back into ArcGIS Online for you, and
+    always offers to show you what it would do before it does it.
+  </p>
+  <p class="hint">
+    Prefer “put the data back into this layer” whenever it's offered: it keeps the
+    item's ID and service URL, so every map and app using that layer keeps working.
+    ArcGIS Online cannot be told to reuse an item ID, so anything that publishes a
+    new item leaves those references pointing at the original.
+  </p>
+</div>
+{% endblock %}

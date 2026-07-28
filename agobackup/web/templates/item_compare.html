@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Changes to {{ title }} — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>What changed in “{{ title }}”</h1>
+    <p class="subtitle">
+      Between {{ older.captured_at.strftime('%d %b %Y %H:%M') }}
+      and {{ newer.captured_at.strftime('%d %b %Y %H:%M') }}
+      · <a href="/items/{{ item_id }}/history">back to its history</a>
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/snapshots/{{ older.snapshot_id }}/items/{{ item_id }}/restore">
+      Restore the older version
+    </a>
+  </div>
+</div>
+
+{% if diff.note %}
+  <div class="alert {{ 'success' if diff.is_empty else 'warning' }}">{{ diff.note }}</div>
+{% endif %}
+
+{% if not diff.is_empty %}
+<div class="grid cols-3">
+  <div class="card stat">
+    <div class="value">{{ diff.added | length }}</div>
+    <div class="label">Added</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ diff.changed | length }}</div>
+    <div class="label">Changed</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ diff.removed | length }}</div>
+    <div class="label">Removed</div>
+  </div>
+</div>
+
+{% for group, heading, tone in [
+      (diff.removed, 'Removed', 'failed'),
+      (diff.added, 'Added', 'ok'),
+      (diff.changed, 'Changed', 'partial')] %}
+  {% if group %}
+    <h2>{{ heading }} ({{ group | length }})</h2>
+    <div class="card" style="padding:0">
+      <table>
+        <thead>
+          <tr><th>Where</th>
+            {% if heading != 'Added' %}<th>Before</th>{% endif %}
+            {% if heading != 'Removed' %}<th>After</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+        {% for change in group %}
+          <tr>
+            <td>{{ change.path }}</td>
+            {% if heading != 'Added' %}<td class="mono diff-before">{{ change.before }}</td>{% endif %}
+            {% if heading != 'Removed' %}<td class="mono diff-after">{{ change.after }}</td>{% endif %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endfor %}
+{% endif %}
+
+<div class="card">
+  <h3>How to read this</h3>
+  <p class="hint">
+    Layers, widgets and other list entries are matched up by their own identity
+    rather than by position, so reordering a map's layers shows as two moves and
+    not as a rewrite of every layer. Timestamps that change on every save are
+    ignored. Values longer than a line are trimmed — download the configuration
+    from either backup if you need the full text.
+  </p>
+</div>
+{% endblock %}

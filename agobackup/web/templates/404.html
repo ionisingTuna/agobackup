@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found — agobackup{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>Not found</h1>
+  <p class="subtitle"><code>{{ path }}</code> doesn’t exist.</p>
+  <p><a class="btn" href="/">Back to the dashboard</a></p>
+</div>
+{% endblock %}

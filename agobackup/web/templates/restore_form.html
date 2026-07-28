@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Restore {{ pre.item.title }} — agobackup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Restore “{{ pre.item.title or pre.item.item_id }}”</h1>
+    <p class="subtitle">
+      From the backup taken {{ pre.snapshot.started_at.strftime('%d %B %Y at %H:%M') }}
+      · <a href="/snapshots/{{ pre.snapshot.id }}">back to that backup</a>
+    </p>
+  </div>
+</div>
+
+{% if pre.error %}
+  <div class="alert warning">{{ pre.error }}</div>
+{% endif %}
+
+<div class="grid cols-2">
+  <div class="card">
+    <h3>What's in the backup</h3>
+    <table>
+      <tr><td>Type</td><td>{{ pre.item.item_type }}</td></tr>
+      <tr><td>Owner</td><td>{{ pre.item.owner }}</td></tr>
+      <tr><td>Captured</td><td>{{ pre.snapshot.started_at.strftime('%d %b %Y %H:%M') }}</td></tr>
+      {% if pre.item.feature_count is not none %}
+        <tr><td>Features</td><td>{{ "{:,}".format(pre.item.feature_count) }}</td></tr>
+      {% endif %}
+      {% if pre.item.data_bytes %}
+        <tr><td>Data</td><td>{{ pre.item.data_bytes | human_bytes }} ({{ pre.item.method }})</td></tr>
+      {% endif %}
+    </table>
+    <div class="actions" style="margin-top:0.85rem">
+      {% if pre.item.data_key %}
+        <a class="btn small" href="/snapshots/{{ pre.snapshot.id }}/items/{{ pre.item.item_id }}/download?which=data">Download the data</a>
+      {% endif %}
+      <a class="btn small" href="/snapshots/{{ pre.snapshot.id }}/items/{{ pre.item.item_id }}/download?which=item.json">Download item details</a>
+      <a class="btn small" href="/snapshots/{{ pre.snapshot.id }}/items/{{ pre.item.item_id }}/download?which=data.json">Download configuration</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>What's in ArcGIS Online now</h3>
+    {% if pre.live_exists %}
+      <table>
+        <tr><td>Title</td><td>{{ pre.live_title }}</td></tr>
+        <tr><td>Type</td><td>{{ pre.live_type }}</td></tr>
+        <tr><td>Item ID</td><td><code>{{ pre.item.item_id }}</code></td></tr>
+      </table>
+      {% if pre.changed_since_backup %}
+        <div class="alert warning" style="margin-top:0.85rem">
+          This item has been edited since the backup was taken. Restoring will
+          replace those newer edits.
+        </div>
+      {% endif %}
+    {% else %}
+      <p class="hint">The original item is no longer in ArcGIS Online.</p>
+    {% endif %}
+    {% for note in pre.notes %}
+      <p class="hint">{{ note }}</p>
+    {% endfor %}
+  </div>
+</div>
+
+<h2>How would you like to restore it?</h2>
+
+<form method="post" action="/snapshots/{{ pre.snapshot.id }}/items/{{ pre.item.item_id }}/restore">
+  {% for option in pre.modes %}
+    <div class="card {{ 'muted-card' if not option.available }}">
+      <div class="check">
+        <input type="radio" id="mode-{{ option.mode.value }}" name="mode" value="{{ option.mode.value }}"
+               {{ 'disabled' if not option.available }}
+               {{ 'checked' if option.recommended }}>
+        <label for="mode-{{ option.mode.value }}">
+          {{ option.label }}
+          {% if option.recommended %}<span class="badge ok">recommended</span>{% endif %}
+          <span class="hint">{{ option.detail }}</span>
+          {% if not option.available %}
+            <span class="hint error">Not available: {{ option.unavailable_reason }}</span>
+          {% else %}
+            {% for warning in option.warnings %}
+              <span class="hint warn-text">{{ warning }}</span>
+            {% endfor %}
+          {% endif %}
+        </label>
+      </div>
+    </div>
+  {% endfor %}
+
+  <div class="card">
+    <div class="check">
+      <input type="checkbox" id="dry_run" name="dry_run" checked>
+      <label for="dry_run">Just tell me what would happen — don't change anything yet
+        <span class="hint">Leave this ticked the first time. You'll get a full report of what
+          the restore would do, and can then run it again for real.</span>
+      </label>
+    </div>
+    <div class="actions">
+      <button class="btn primary" type="submit">Continue</button>
+      <a class="btn" href="/snapshots/{{ pre.snapshot.id }}">Cancel</a>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <h3>Worth knowing before you restore</h3>
+  <p class="hint">
+    ArcGIS Online will not let anything keep an item's ID. That's a limit of the
+    platform, not of this tool, and it's why “put the data back into this layer”
+    is the option to prefer whenever it's available — it's the only one that leaves
+    every map, app and dashboard pointing at the layer still working. Publishing as
+    a new item is safe and non-destructive, but nothing that referenced the original
+    will follow it.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime data — never commit backups or the app database.
+# `backups/` is the default repository target in docker-compose.yml, so a
+# stray `git add -A` would otherwise commit somebody's actual GIS data.
+data/
+backups/
+*.sqlite
+*.sqlite3
+*.db
+*.gdb.zip
+
+# Release/update archives are build artifacts, never source.
+*.zip
+
+# Internal notes, not documentation for users.
+RESEARCH.md
+
+.DS_Store
+.idea/
+.vscode/
+
+# Local compose tweaks (building from source, different ports, ...).
+docker-compose.override.yml

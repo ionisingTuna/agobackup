@@ -1,0 +1,10 @@
+# Keep line endings stable across Windows, macOS and Linux contributors.
+# Everything in this repository is LF in the tree; Git checks out whatever
+# each platform prefers.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+*.gdb binary

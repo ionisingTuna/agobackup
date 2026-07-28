@@ -1,0 +1,18 @@
+services:
+  agobackup:
+    image: ghcr.io/palavido-dev/agobackup:latest
+    # To build from source instead of pulling the published image, comment
+    # out `image:` above and uncomment the next line:
+    # build: .
+    container_name: agobackup
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Application state: SQLite database and scratch space. Small.
+      - ./data:/data
+      # Backup repository. Point this at your real storage: a big disk,
+      # a NAS mount, whatever you actually want the backups to live on.
+      - ./backups:/backups
